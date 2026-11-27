@@ -178,14 +178,6 @@ task-tracker/
 
 ![Главное окно](screenshots/01-window.png)
 
-### Лог отладки
-
-![Лог отладки](screenshots/02-debug-log.png)
-
-### Мигание таймера (опционально)
-
-![Мигание таймера](screenshots/03-timer-blink.png)
-
 ---
 
 ## Ссылки
