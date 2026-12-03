@@ -92,7 +92,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="digitfilter.cpp" />
+    <ClCompile Include="hotkeyfilter.cpp" />
+    <ClCompile Include="overlays.cpp" />
     <ClCompile Include="ProgressCanvas.cpp" />
+    <ClCompile Include="spinner.cpp" />
     <ClCompile Include="TaskDelegate.cpp" />
     <QtRcc Include="MainWindow.qrc" />
     <QtMoc Include="MainWindow.h" />
@@ -101,6 +105,10 @@
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="ProgressCanvas.h" />
+    <QtMoc Include="digitfilter.h" />
+    <QtMoc Include="hotkeyfilter.h" />
+    <ClInclude Include="overlays.h" />
+    <QtMoc Include="spinner.h" />
     <ClInclude Include="TaskDelegate.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
