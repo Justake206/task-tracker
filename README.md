@@ -40,6 +40,17 @@
 - ✅ **QPainter (ЛР6):** `ProgressCanvas` рисует круг прогресса (`drawEllipse`, `drawArc`, `drawText`) с `Antialiasing`; перерисовка только через `update()`
 - ✅ Логирование `qDebug()`: `[INIT]`, `[CRUD]`, `[TIMER]`, `[DYNAMIC]`, `[PROGRESS]`
 
+**Этап 3 (после ЛР7–8): Фильтры, хоткеи, анимации**
+
+- ✅ **eventFilter (ЛР7):** `DigitFilter` разрешает ввод только цифр в поле «минут» с сохранением стандартного поведения (Backspace, стрелки, Ctrl+C/V/X/A); блокирует вставку с проверкой буфера, контекстное меню, drag&drop
+- ✅ **Глобальные хоткеи (ЛР7):** `Ctrl+S`/`Ctrl+N` через `QShortcut` (`Qt::ApplicationShortcut`), `Ctrl+F` через `HotkeyFilter` на `qApp` с быстрым отсевом по `type()`
+- ✅ **closeEvent (ЛР7):** подтверждение закрытия окна через `accept()`/`ignore()`
+- ✅ **event() окна (ЛР7):** диспетчер своего объекта логирует Ctrl-сочетания
+- ✅ **QPropertyAnimation (ЛР8):** `SpinnerWidget` с `Q_PROPERTY(angle)`, `Q_PROPERTY(spinColor)` — бесконечное вращение + fade in/out через `QGraphicsOpacityEffect`; показывается во время «синхронизации» (2 сек)
+- ✅ **Группы анимаций (ЛР8):** `QSequentialAnimationGroup` (slide → pause → fade) для выезжающих уведомлений `NotificationWidget`
+- ✅ **Fade-диалог (ЛР8):** `FadeDialog` с плавным появлением/исчезновением через `windowOpacity` (окно верхнего уровня)
+- ✅ Логирование `qDebug()`: `[BLOCK]`, `[HOTKEY]`, `[FILTER]`, `[SYNC]`, `[NOTIFY]`, `[DIALOG]`, `[SPIN]`
+
 ---
 
 ## Технологии
@@ -57,7 +68,7 @@
 |---|---|---|---|
 | 1 | 1–4 | Каркас приложения, главное окно, интерфейс | ✅ Выполнен |
 | 2 | 5–7 | Model-View, список сущностей, добавление/удаление, таймер, QPainter | ✅ Выполнен (ЛР3–6) |
-| 3 | 8–9 | Графика, анимации, кастомизация (QPainter, QSS) | ⏳ В плане |
+| 3 | 8–9 | Графика, анимации, кастомизация (QPainter, QSS) | ✅ Выполнен (ЛР7–8) |
 | 4 | 10–11 | Хранение данных (SQLite, JSON/CSV, QSettings) | ⏳ В плане |
 | 5 | 12–14 | Сеть, API, многопоточность (QThread, QNetwork) | ⏳ В плане |
 | 6 | 15–18 | Финализация, CMake, deploy, документация | ⏳ В плане |
@@ -65,140 +76,122 @@
 ---
 
 ## Структура проекта
+
+```text
 task-tracker/
 ├── .gitignore
 ├── README.md
 ├── CHANGELOG.md
 ├── TaskTracker.sln
 ├── TaskTracker/
-│ ├── TaskTracker.vcxproj
-│ ├── TaskTracker.pro
-│ ├── main.cpp
-│ ├── MainWindow.h
-│ ├── MainWindow.cpp
-│ ├── TaskDelegate.h ← ЛР5: кастомный делегат (paint + save/restore)
-│ ├── TaskDelegate.cpp
-│ ├── ProgressCanvas.h ← ЛР6: холст QPainter (круг прогресса)
-│ └── ProgressCanvas.cpp
+│   ├── TaskTracker.vcxproj
+│   ├── TaskTracker.pro
+│   ├── main.cpp
+│   ├── MainWindow.h
+│   ├── MainWindow.cpp
+│   ├── TaskDelegate.h        ← ЛР5: кастомный делегат (paint + save/restore)
+│   ├── TaskDelegate.cpp
+│   ├── ProgressCanvas.h      ← ЛР6: холст QPainter (круг прогресса)
+│   ├── ProgressCanvas.cpp
+│   ├── DigitFilter.h         ← ЛР7: фильтр «только цифры» (eventFilter)
+│   ├── DigitFilter.cpp
+│   ├── HotkeyFilter.h        ← ЛР7: глобальный хоткей Ctrl+F (eventFilter на qApp)
+│   ├── HotkeyFilter.cpp
+│   ├── SpinnerWidget.h       ← ЛР8: анимированный спиннер (QPropertyAnimation)
+│   ├── SpinnerWidget.cpp
+│   ├── Overlays.h            ← ЛР8: уведомление (slide→pause→fade), fade-диалог
+│   └── Overlays.cpp
 └── screenshots/
-├── 01-window.png
-├── 02-debug-log.png
-└── 03-timer-blink.png ← (опционально) мигание круга
+    ├── 01-window.png
 
----
 
-## Как работает программа
+CRUD (ЛР5)
+Добавление: слот addTask() берёт текст, приоритет и минуты, добавляет в строку, вызывает m_model->insertRow() + setData(). Модель излучает rowsInserted + dataChanged → QListView перерисовывается, TaskDelegate::paint() рисует новую строку с цветной точкой. Уведомление «Задача добавлена» (ЛР8).
 
-### Запуск
+Удаление: removeTask() берёт m_view->currentIndex(), вызывает m_model->removeRow() → rowsRemoved → view обновляется.
 
-При запуске создаётся `MainWindow`, строится интерфейс (`setupUi`), модель заполняется тремя стартовыми задачами. Таймер напоминаний настроен (интервал 3 сек), но **не запущен**.
+Очистка: clearTasks() → m_model->setStringList({}) → modelReset → view пуст.
 
-### CRUD (ЛР5)
+Делегат (ЛР5)
+TaskDelegate::paint():
 
-- **Добавление:** слот `addTask()` берёт текст из поля, добавляет приоритет (`(!)` / `(!!)`) в строку, вызывает `m_model->insertRow()` + `setData()`. Модель излучает `rowsInserted` + `dataChanged` → `QListView` перерисовывается автоматически, `TaskDelegate::paint()` рисует новую строку с цветной точкой.
-- **Удаление:** `removeTask()` берёт `m_view->currentIndex()`, вызывает `m_model->removeRow()` → `rowsRemoved` → view обновляется.
-- **Очистка:** `clearTasks()` → `m_model->setStringList({})` → `modelReset` → view пуст.
+Фон выделения на всю ширину (в save()/restore()).
 
-### Делегат (ЛР5)
+Базовый paint для текста (сдвинут вправо на 20 px).
 
-`TaskDelegate::paint()`:
+Цветная точка: красная для (!!), оранжевая для (!), зелёная для обычных.
 
-1. Рисует фон выделения на всю ширину (в `save()`/`restore()`).
-2. Вызывает базовый `QStyledItemDelegate::paint()` для текста (сдвинут вправо на 20 px).
-3. Рисует цветную точку: красная для `(!!)`, оранжевая для `(!)`, зелёная для обычных.
-4. Рисует тонкую рамку вокруг ячейки.
-5. Всё в `save()`/`restore()` — состояние painter не утекает на соседние ячейки.
+Тонкая рамка вокруг ячейки.
 
-Редактирование по двойному клику (`setEditTriggers(DoubleClicked)`) использует **базовую** реализацию `QStyledItemDelegate` (QLineEdit + `setEditorData`/`setModelData` «из коробки» для `QStringListModel`).
+Всё в save()/restore().
 
-### Таймер напоминаний (ЛР3)
+Редактирование по двойному клику (setEditTriggers(DoubleClicked)) — базовая реализация QStyledItemDelegate для QStringListModel.
 
-- Кнопка «Старт/Стоп таймер» → `toggleTimer()`: запускает/останавливает `QTimer` (интервал 3000 мс).
-- Каждые 3 сек `onTimerTimeout()` проходит по модели, ищет `(!!)`:
-  - есть срочные → `m_canvas->setColor(красный/синий)` (мигание), статус «⚠ ВНИМАНИЕ»;
-  - нет → круг синий, статус «Срочных нет».
-- Соединение сохранено в `QMetaObject::Connection m_timerConn`.
+Таймер напоминаний (ЛР3)
+«Старт/Стоп таймер» → toggleTimer(): QTimer (3000 мс).
 
-### Динамические соединения (ЛР3)
+Каждые 3 сек onTimerTimeout() ищет (!!) в модели:
 
-- Кнопка «+ Приоритет» → `addDynamicPriority()`:
-  - создаёт в рантайме `new QPushButton("Срочно!")`;
-  - динамическое `connect` лямбдой с контекстом `this`: добавляет `(!!)` к выделенной задаче через `setData`;
-  - через 5 сек `QTimer::singleShot` вызывает `disconnect(conn)` и `btn->deleteLater()`.
-- Демонстрирует создание объектов в рантайме, хранение `QMetaObject::Connection`, `disconnect`.
+есть → круг мигает красным/синим, статус «⚠ ВНИМАНИЕ»;
 
-### Круг прогресса (ЛР6)
+нет → круг синий, статус «Срочных нет».
 
-`ProgressCanvas::paintEvent()`:
+Соединение сохранено в QMetaObject::Connection m_timerConn.
 
-1. `QPainter p(this)` — локально, только в `paintEvent`.
-2. `setRenderHint(Antialiasing)` — гладкие края.
-3. Серый фон: `drawEllipse`.
-4. Дуга прогресса: `drawArc` с углом `completed*360/total`.
-5. Текст «N/M» по центру.
-6. Перерисовка — только через `update()` (в `setProgress`/`setColor`), без `repaint()` и прямого вызова `paintEvent`.
+Динамическая кнопка «+ Приоритет» (ЛР3)
+Создаёт в рантайме QPushButton("Срочно!").
 
----
+Динамическое connect лямбдой с контекстом this: ставит (!!) выделенной задаче через setData + уведомление (ЛР8).
 
-## Сборка и запуск
+Через 5 сек QTimer::singleShot → disconnect(conn) + btn->deleteLater().
 
-### Через Visual Studio 2022
+Круг прогресса (ЛР6)
+ProgressCanvas::paintEvent():
 
-1. Откройте `TaskTracker.sln`.
-2. Убедитесь, что выбраны **Debug** и **x64**.
-3. **Ctrl+Shift+B** — собрать.
-4. **Ctrl+F5** — запустить.
+QPainter p(this) локально, setRenderHint(Antialiasing).
 
-### Требования
+Серый фон drawEllipse, дуга drawArc(completed*360/total), текст «N/M».
 
-- Qt 6.8.3 (MSVC 2022 64-bit)
-- Visual Studio 2022 с расширением Qt VS Tools
-- Windows 10/11
+Перерисовка только через update() (в setProgress/setColor).
 
----
+Фильтр «только цифры» (ЛР7)
+DigitFilter::eventFilter для поля «минут»:
 
-## Проверка сценариев
+Служебные клавиши (Backspace, стрелки, Tab, Enter, Escape) → return false.
 
-| Действие | Ожидаемо | Лог |
-|---|---|---|
-| Запуск | окно, 3 задачи, круг 2/3, таймер ВЫКЛ | [INIT] |
-| Добавить «Обычная» | зелёная точка | [CRUD] addTask |
-| Добавить «Срочная (!!)» | красная точка | [CRUD] addTask ... (!!) |
-| Двойной клик по задаче | редактор поверх ячейки, текст сохраняется | — |
-| «Удалить» / «Очистить» | список меняется, круг пересчитан | [CRUD], [PROGRESS] |
-| «Старт/Стоп таймер» | каждые 3 сек круг мигает красным/синим (если есть `(!!)`), статус «⚠ ВНИМАНИЕ» | [TIMER] |
-| Повторный «Старт/Стоп» | таймер стоп, круг синий, статус «ВЫКЛ» | [TIMER] |
-| «+ Приоритет» | кнопка «Срочно!» появляется, клик ставит `(!!)` выделенной задаче, через 5 сек исчезает | [DYNAMIC] |
+Ctrl-комбинации: C/X/A/Z → return false; Ctrl+V/Shift+Insert — проверка буфера (isDigitsOnly).
 
----
+Символы: только цифры → return false, иначе emit inputBlocked + return true.
 
-## Скриншоты
+ContextMenu/Drop → return true (блокировка).
 
-### Главное окно
+Чекбокс «Фильтр цифр включён» → installEventFilter/removeEventFilter в рантайме.
 
+Глобальные хоткеи (ЛР7)
+Ctrl+S/Ctrl+N → QShortcut с Qt::ApplicationShortcut.
+
+Ctrl+F → HotkeyFilter на qApp: быстрый отсев по type(), затем Ctrl+F → emit findRequested() + return true.
+
+closeEvent → QMessageBox::question → accept()/ignore().
+
+Спиннер и синхронизация (ЛР8)
+Кнопка «Синхронизация» → startSync(): m_spinner->fadeIn(250) + startSpin(), m_syncTimer.start() (однократный, 2000 мс).
+
+По истечении → finishSync(): fadeOut(300) + stopSpin(), уведомление «Синхронизация завершена».
+
+SpinnerWidget: Q_PROPERTY(angle), Q_PROPERTY(spinColor), сеттеры зовут update(). Бесконечное вращение (0→360, Linear, loop=-1). Fade через QGraphicsOpacityEffect (дочерний виджет).
+
+Уведомления и fade-диалог (ЛР8)
+NotificationWidget::showAnimated — QSequentialAnimationGroup: slide (geometry, OutCubic) → QPauseAnimation → fade (opacity эффекта, InQuad) → по finished hide().
+
+FadeDialog::showAnimated — windowOpacity 0→1 (InOutQuad); fadeOutAndClose — 1→0 (OutQuad), по finished hide() + setWindowOpacity(1.0).
+
+
+Скриншоты
+Главное окно
 ![Главное окно](screenshots/01-window.png)
 
----
-
-## Ссылки
-
-- **Лабораторная работа №1 (консольный калькулятор):** https://github.com/Justake206/AsyncCalculator
-- **Лабораторная работа №2 (дерево объектов QObject):** https://github.com/Justake206/lab2-object-tree
-- **Лабораторная работа №3 (ColorSwitcher — QTimer, лямбды):** https://github.com/Justake206/lab3-color-switcher
-- **Лабораторная работа №4 (AdaptiveForm — QSizePolicy):** https://github.com/Justake206/lab4-adaptive-form
-- **Лабораторная работа №5 (ShoppingList — Model-View):** https://github.com/Justake206/lab5-shopping-list
-- **Лабораторная работа №6 (ShapeEditor — QPainter):** https://github.com/Justake206/lab6-shape-editor
-
----
-
-## Автор
-
-Красненькин Роман Александрович  
-Группа ПИЖ-б-о-24-1  
+Автор
+Красненькин Роман Александрович
+Группа ПИЖ-б-о-24-1
 Направление 09.03.04 «Программная инженерия»
-
----
-
-## Лицензия
-
-Учебный проект. Свободное использование в образовательных целях.
