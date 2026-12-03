@@ -77,7 +77,7 @@
 
 ## Структура проекта
 
-```text
+```
 task-tracker/
 ├── .gitignore
 ├── README.md
@@ -104,7 +104,7 @@ task-tracker/
 └── screenshots/
     ├── 01-window.png
 
-
+```
 CRUD (ЛР5)
 Добавление: слот addTask() берёт текст, приоритет и минуты, добавляет в строку, вызывает m_model->insertRow() + setData(). Модель излучает rowsInserted + dataChanged → QListView перерисовывается, TaskDelegate::paint() рисует новую строку с цветной точкой. Уведомление «Задача добавлена» (ЛР8).
 
