@@ -40,26 +40,20 @@
     <ClCompile Include="ProgressCanvas.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TaskDelegate.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="digitfilter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="hotkeyfilter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="spinner.cpp">
+    <ClCompile Include="overlays.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="overlays.cpp">
+    <ClCompile Include="weatherclient.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="TaskDelegate.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="overlays.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -74,7 +68,7 @@
     <QtMoc Include="hotkeyfilter.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="spinner.h">
+    <QtMoc Include="weatherclient.h">
       <Filter>Header Files</Filter>
     </QtMoc>
   </ItemGroup>
