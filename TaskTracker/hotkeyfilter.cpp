@@ -1,7 +1,9 @@
 ﻿#include "hotkeyfilter.h"
-
+// QDebug — вывод отладочной информации в консоль.
 #include <QDebug>
+// QEvent — базовый класс для всех событий (нужен для eventFilter).
 #include <QEvent>
+// QKeyEvent — событие нажатия клавиши (ЛР7).
 #include <QKeyEvent>
 
 HotkeyFilter::HotkeyFilter(QObject* parent)
@@ -18,6 +20,7 @@ bool HotkeyFilter::eventFilter(QObject* /*watched*/, QEvent* event)
         return false;
 
     auto* ke = static_cast<QKeyEvent*>(event);
+    // ЛР7: Проверяем, что нажат именно Ctrl+F.
     if (ke->modifiers() == Qt::ControlModifier && ke->key() == Qt::Key_F) {
         qDebug() << "[HOTKEY] Ctrl+F перехвачен на уровне приложения";
         emit findRequested();

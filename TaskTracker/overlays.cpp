@@ -1,15 +1,25 @@
 ﻿#include "overlays.h"
-
+// QDebug — вывод отладочной информации в консоль.
 #include <QDebug>
+// QEasingCurve — кривые анимации (плавность движения) (ЛР8).
 #include <QEasingCurve>
+// QGraphicsOpacityEffect — эффект прозрачности для дочерних виджетов (ЛР8).
 #include <QGraphicsOpacityEffect>
+// QLabel — текстовая метка (для текста уведомления).
 #include <QLabel>
+// QPaintEvent — событие перерисовки (нужно для paintEvent).
 #include <QPaintEvent>
+// QPainter — рисование на виджете (ЛР6).
 #include <QPainter>
+// QPauseAnimation — пауза в последовательности анимаций (ЛР8).
 #include <QPauseAnimation>
+// QPropertyAnimation — анимация свойств (geometry, opacity) (ЛР8).
 #include <QPropertyAnimation>
+// QPushButton — кнопка (для диалога закрытия).
 #include <QPushButton>
+// QSequentialAnimationGroup — последовательная группа анимаций (slide → pause → fade) (ЛР8).
 #include <QSequentialAnimationGroup>
+// QVBoxLayout — вертикальная компоновка.
 #include <QVBoxLayout>
 
 // ---------- NotificationWidget ----------
@@ -26,13 +36,15 @@ NotificationWidget::NotificationWidget(QWidget* parent)
     m_label->setStyleSheet(QStringLiteral("color: white;"));
     lay->addWidget(m_label);
 
+    // Эффект прозрачности для плавного исчезновения (ЛР8).
     m_opacity = new QGraphicsOpacityEffect(this);
     setGraphicsEffect(m_opacity);
     m_opacity->setOpacity(0.0);
 
+    // Группа анимаций: slide → pause → fade (ЛР8).
     m_group = new QSequentialAnimationGroup(this);
     connect(m_group, &QSequentialAnimationGroup::finished, this, [this] {
-        hide();
+        hide(); // По завершении всей цепочки скрываем уведомление.
         qDebug() << "[NOTIFY] группа завершена, уведомление скрыто";
         });
 
@@ -61,14 +73,17 @@ void NotificationWidget::showAnimated(const QString& text, int slideMs, int hold
     // Пересобираем группу: slide -> pause -> fade.
     m_group->clear(); // удаляет прошлые дочерние анимации
 
+    // 1. Анимация выезда (geometry) (ЛР8).
     auto* slide = new QPropertyAnimation(this, "geometry");
     slide->setDuration(slideMs);
     slide->setStartValue(offscreen);
     slide->setEndValue(target);
     slide->setEasingCurve(QEasingCurve::OutCubic); // быстрый выезд с доводкой
 
+    // 2. Пауза (держим уведомление на экране) (ЛР8).
     auto* pause = new QPauseAnimation(holdMs);
 
+    // 3. Анимация исчезновения (opacity) (ЛР8).
     auto* fade = new QPropertyAnimation(m_opacity, "opacity");
     fade->setDuration(fadeMs);
     fade->setStartValue(1.0);
@@ -86,6 +101,7 @@ void NotificationWidget::showAnimated(const QString& text, int slideMs, int hold
 
 void NotificationWidget::paintEvent(QPaintEvent* /*event*/)
 {
+    // ЛР6: Рисуем скруглённый прямоугольник (фон уведомления).
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setPen(Qt::NoPen);
@@ -114,7 +130,8 @@ FadeDialog::FadeDialog(QWidget* parent)
 
 void FadeDialog::showAnimated()
 {
-    setWindowOpacity(0.0); // свойство окна верхнего уровня
+    // ЛР8: windowOpacity работает только у окон верхнего уровня (диалог).
+    setWindowOpacity(0.0);
     show();
 
     auto* a = new QPropertyAnimation(this, "windowOpacity", this);

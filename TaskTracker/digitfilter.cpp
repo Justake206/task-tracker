@@ -1,10 +1,15 @@
 ﻿#include "digitfilter.h"
-
+// QClipboard — доступ к буферу обмена (для проверки вставки) (ЛР7).
 #include <QClipboard>
+// QDebug — вывод отладочной информации в консоль.
 #include <QDebug>
+// QEvent — базовый класс для всех событий (нужен для eventFilter).
 #include <QEvent>
+// QGuiApplication — глобальный объект приложения (для clipboard()).
 #include <QGuiApplication>
+// QKeyEvent — событие нажатия клавиши (ЛР7).
 #include <QKeyEvent>
+// QMouseEvent — событие мыши (ЛР7).
 #include <QMouseEvent>
 
 DigitFilter::DigitFilter(QObject* parent)
@@ -17,6 +22,7 @@ bool DigitFilter::isDigitsOnly(const QString& s)
 {
     if (s.isEmpty())
         return false;
+    // Проверяем каждый символ: если хоть один не цифра — возвращаем false.
     for (const QChar& c : s) {
         if (!c.isDigit())
             return false;
