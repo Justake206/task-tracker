@@ -57,6 +57,10 @@
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>
+// QtConcurrent::run — запуск задачи в пуле потоков (ЛР9).
+#include <QtConcurrent/QtConcurrentRun>
+// QFutureWatcher — отслеживание завершения фоновой задачи (ЛР9).
+#include <QFutureWatcher>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 {
@@ -446,35 +450,54 @@ void MainWindow::loadTasksFromJson()
     qInfo() << "Загружено задач из JSON:" << m_model->rowCount();
 }
 
+// --- ЛР9 + ЛР10: многопоточный экспорт в TXT ---
 void MainWindow::exportTasksToFile()
 {
+    // ЛР10: диалог выбора файла.
     QString fileName = QFileDialog::getSaveFileName(this, "Экспорт задач", "", "Текстовые файлы (*.txt)");
     if (fileName.isEmpty()) return;
 
-    QFile file(fileName);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qCritical() << "Не удалось открыть файл для записи:" << file.errorString();
-        QMessageBox::warning(this, "Ошибка", "Не удалось открыть файл для записи");
-        return;
-    }
-
-    QTextStream out(&file);
-    out.setEncoding(QStringConverter::Utf8);
-    out << "=== СПИСОК ЗАДАЧ ===\n\n";
-
+    // Собираем задачи в список (копируется в поток).
+    QList<TaskItem> tasks;
     for (int i = 0; i < m_model->rowCount(); ++i) {
         QStandardItem* item = m_model->item(i);
-        TaskItem t = itemFromIndex(item->index());
-        out << (t.isDone ? "[x] " : "[ ] ") << t.title << "\n";
-        if (!t.description.isEmpty()) out << "    Описание: " << t.description << "\n";
-        if (!t.city.isEmpty()) out << "    Город: " << t.city << "\n";
-        if (t.deadline.isValid()) out << "    Дедлайн: " << t.deadline.toString("dd.MM.yyyy") << "\n";
-        out << "    Приоритет: " << (t.priority == 2 ? "Срочный" : (t.priority == 1 ? "Важный" : "Обычный")) << "\n";
-        out << "-----------------------------------\n";
+        tasks.append(itemFromIndex(item->index()));
     }
-    file.close();
-    qInfo() << "Экспорт в TXT:" << fileName;
-    if (m_note) m_note->showAnimated("Задачи экспортированы");
+
+    m_statusLabel->setText("Экспорт в фоне...");
+
+    // ЛР9: QtConcurrent::run — задача уходит в пул потоков.
+    QFuture<bool> future = QtConcurrent::run([tasks, fileName]() -> bool {
+        QFile file(fileName);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+            return false;
+
+        QTextStream out(&file);
+        out.setEncoding(QStringConverter::Utf8);
+        out << "=== СПИСОК ЗАДАЧ ===\n\n";
+
+        for (const TaskItem& t : tasks) {
+            out << (t.isDone ? "[x] " : "[ ] ") << t.title << "\n";
+            if (!t.description.isEmpty()) out << "    Описание: " << t.description << "\n";
+            if (!t.city.isEmpty()) out << "    Город: " << t.city << "\n";
+            if (t.deadline.isValid()) out << "    Дедлайн: " << t.deadline.toString("dd.MM.yyyy") << "\n";
+            out << "    Приоритет: " << (t.priority == 2 ? "Срочный" : (t.priority == 1 ? "Важный" : "Обычный")) << "\n";
+            out << "-----------------------------------\n";
+        }
+        file.close();
+        return true;
+        });
+
+    // ЛР9: QFutureWatcher — отслеживание завершения в GUI-потоке.
+    auto* watcher = new QFutureWatcher<bool>(this);
+    connect(watcher, &QFutureWatcher<bool>::finished, this, [this, watcher]() {
+        const bool ok = watcher->result();
+        watcher->deleteLater();
+        m_statusLabel->setText(ok ? "Экспорт завершён" : "Ошибка экспорта");
+        qInfo() << (ok ? "Экспорт в TXT завершён" : "Ошибка экспорта в TXT");
+        if (m_note) m_note->showAnimated(ok ? "Экспорт завершён" : "Ошибка экспорта");
+        });
+    watcher->setFuture(future);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event)

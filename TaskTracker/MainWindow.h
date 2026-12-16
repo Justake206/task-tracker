@@ -1,7 +1,7 @@
 ﻿#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-// QMainWindow — базовый класс главного окна.
+// QMainWindow — базовый класс главного окна (меню, статус-бар).
 #include <QMainWindow>
 // QStandardItemModel — модель данных для списка задач (ЛР5).
 #include <QStandardItemModel>
@@ -10,13 +10,14 @@
 // TaskItem.h — структура данных задачи (ЛР10).
 #include "TaskItem.h"
 
-// --- Предварительные объявления ---
+// --- Предварительные объявления (forward declarations) ---
 class QListView;
 class QPushButton;
 class QLabel;
 class QProgressBar;
 class QLineEdit;
 class QComboBox;
+class QFutureWatcherBase;
 class DigitFilter;
 class HotkeyFilter;
 class ProgressCanvas;
@@ -37,19 +38,30 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
+    // --- CRUD (ЛР5) ---
     void addTask();
     void editTask();
     void removeTask();
     void clearTasks();
     void updateProgress();
     void onItemChanged(QStandardItem* item);
+
+    // --- Погода (ЛР13) ---
     void checkWeather();
     void onWeatherReceived(double temp, const QString& desc);
+
+    // --- Экспорт (ЛР10 + ЛР9) ---
     void exportTasksToFile();
+
+    // --- UDP (ЛР12) ---
     void shareTask();
     void shareTaskToIp();
     void onTaskReceived(const TaskItem& task);
+
+    // --- Поиск (ЛР17, Ctrl+F) ---
     void onFindRequested();
+
+    // --- Журнал (ЛР15) ---
     void showLogPath();
 
 private:
