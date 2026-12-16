@@ -17,6 +17,8 @@
 #include "UdpSync.h"
 // logger.h — журнал приложения (ЛР15).
 #include "logger.h"
+// taskdb.h — SQLite-хранилище (ЛР11).
+#include "taskdb.h"
 
 // QListView — виджет списка задач (ЛР5).
 #include <QListView>
@@ -57,9 +59,9 @@
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>
-// QtConcurrent::run — запуск задачи в пуле потоков (ЛР9).
+// QtConcurrent::run — многопоточный экспорт (ЛР9).
 #include <QtConcurrent/QtConcurrentRun>
-// QFutureWatcher — отслеживание завершения фоновой задачи (ЛР9).
+// QFutureWatcher — отслеживание фоновой задачи (ЛР9).
 #include <QFutureWatcher>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
@@ -90,6 +92,15 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
         qDebug() << "[UDP]" << msg;
         });
 
+    // ЛР11: инициализация SQLite.
+    m_db = new TaskDb();
+    const QString dbPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/tasks.db";
+    QString dbError;
+    if (m_db->open(dbPath, &dbError))
+        qInfo() << "SQLite открыта:" << dbPath;
+    else
+        qWarning() << "SQLite не открыта:" << dbError;
+
     // ЛР10: загрузка задач из JSON.
     loadTasksFromJson();
     updateProgress();
@@ -102,6 +113,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 MainWindow::~MainWindow()
 {
     qInfo() << "Приложение закрывается";
+    if (m_db) {
+        m_db->close();
+        delete m_db;
+        m_db = nullptr;
+    }
     Logger::shutdown();
 }
 
@@ -129,6 +145,9 @@ void MainWindow::setupUi()
     m_shareBtn = new QPushButton("Поделиться", this);
     m_shareIpBtn = new QPushButton("Отправить на IP...", this);
     m_logBtn = new QPushButton("Журнал", this);
+    // ЛР11: кнопки SQLite.
+    m_saveDbBtn = new QPushButton("В БД", this);
+    m_loadDbBtn = new QPushButton("Из БД", this);
 
     QString btnStyle = "QPushButton { padding: 8px; border-radius: 4px; background-color: #ecf0f1; border: 1px solid #bdc3c7; }"
         "QPushButton:hover { background-color: #d5dbdb; }";
@@ -136,6 +155,8 @@ void MainWindow::setupUi()
     m_weatherBtn->setStyleSheet(btnStyle + "background-color: #3498db; color: white; border: none;");
     m_shareBtn->setStyleSheet(btnStyle + "background-color: #9b59b6; color: white; border: none;");
     m_shareIpBtn->setStyleSheet(btnStyle + "background-color: #8e44ad; color: white; border: none;");
+    m_saveDbBtn->setStyleSheet(btnStyle + "background-color: #16a085; color: white; border: none;");
+    m_loadDbBtn->setStyleSheet(btnStyle + "background-color: #1abc9c; color: white; border: none;");
 
     btnRow->addWidget(m_addBtn);
     btnRow->addWidget(m_editBtn);
@@ -145,6 +166,8 @@ void MainWindow::setupUi()
     btnRow->addWidget(m_shareBtn);
     btnRow->addWidget(m_shareIpBtn);
     btnRow->addStretch();
+    btnRow->addWidget(m_saveDbBtn);
+    btnRow->addWidget(m_loadDbBtn);
     btnRow->addWidget(m_logBtn);
     btnRow->addWidget(m_weatherBtn);
     root->addLayout(btnRow);
@@ -184,6 +207,8 @@ void MainWindow::setupUi()
     connect(m_shareBtn, &QPushButton::clicked, this, &MainWindow::shareTask);
     connect(m_shareIpBtn, &QPushButton::clicked, this, &MainWindow::shareTaskToIp);
     connect(m_logBtn, &QPushButton::clicked, this, &MainWindow::showLogPath);
+    connect(m_saveDbBtn, &QPushButton::clicked, this, &MainWindow::saveToDb);
+    connect(m_loadDbBtn, &QPushButton::clicked, this, &MainWindow::loadFromDb);
 
     connect(m_model, &QStandardItemModel::itemChanged, this, &MainWindow::onItemChanged);
 
@@ -453,11 +478,9 @@ void MainWindow::loadTasksFromJson()
 // --- ЛР9 + ЛР10: многопоточный экспорт в TXT ---
 void MainWindow::exportTasksToFile()
 {
-    // ЛР10: диалог выбора файла.
     QString fileName = QFileDialog::getSaveFileName(this, "Экспорт задач", "", "Текстовые файлы (*.txt)");
     if (fileName.isEmpty()) return;
 
-    // Собираем задачи в список (копируется в поток).
     QList<TaskItem> tasks;
     for (int i = 0; i < m_model->rowCount(); ++i) {
         QStandardItem* item = m_model->item(i);
@@ -488,7 +511,6 @@ void MainWindow::exportTasksToFile()
         return true;
         });
 
-    // ЛР9: QFutureWatcher — отслеживание завершения в GUI-потоке.
     auto* watcher = new QFutureWatcher<bool>(this);
     connect(watcher, &QFutureWatcher<bool>::finished, this, [this, watcher]() {
         const bool ok = watcher->result();
@@ -498,6 +520,55 @@ void MainWindow::exportTasksToFile()
         if (m_note) m_note->showAnimated(ok ? "Экспорт завершён" : "Ошибка экспорта");
         });
     watcher->setFuture(future);
+}
+
+// --- ЛР11: SQLite ---
+void MainWindow::saveToDb()
+{
+    if (!m_db) return;
+
+    QList<TaskItem> tasks;
+    for (int i = 0; i < m_model->rowCount(); ++i) {
+        QStandardItem* item = m_model->item(i);
+        tasks.append(itemFromIndex(item->index()));
+    }
+
+    QString error;
+    if (m_db->saveTasks(tasks, &error)) {
+        m_statusLabel->setText(QString("Сохранено в БД: %1 задач").arg(tasks.size()));
+        qInfo() << "Сохранено в SQLite:" << tasks.size();
+        if (m_note) m_note->showAnimated("Сохранено в БД");
+    }
+    else {
+        m_statusLabel->setText("Ошибка БД: " + error);
+        qWarning() << "Ошибка сохранения в SQLite:" << error;
+    }
+}
+
+void MainWindow::loadFromDb()
+{
+    if (!m_db) return;
+
+    QList<TaskItem> tasks;
+    QString error;
+    if (!m_db->loadTasks(tasks, &error)) {
+        m_statusLabel->setText("Ошибка БД: " + error);
+        qWarning() << "Ошибка загрузки из SQLite:" << error;
+        return;
+    }
+
+    m_model->clear();
+    m_model->setHorizontalHeaderLabels({ "Задачи" });
+    for (const TaskItem& t : tasks) {
+        auto* item = new QStandardItem();
+        item->setCheckable(true);
+        updateItemFromTask(item, t);
+        m_model->appendRow(item);
+    }
+    updateProgress();
+    refreshStatus();
+    m_statusLabel->setText(QString("Загружено из БД: %1 задач").arg(tasks.size()));
+    qInfo() << "Загружено из SQLite:" << tasks.size();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event)

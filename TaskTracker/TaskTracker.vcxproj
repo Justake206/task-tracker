@@ -37,7 +37,7 @@
   </ImportGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
     <QtInstall>6.8.3_msvc2022_64</QtInstall>
-    <QtModules>core;gui;network;widgets;concurrent</QtModules>
+    <QtModules>core;gui;network;widgets;concurrent;sql</QtModules>
     <QtBuildConfig>debug</QtBuildConfig>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="QtSettings">
@@ -97,6 +97,7 @@
     <ClCompile Include="logger.cpp" />
     <ClCompile Include="overlays.cpp" />
     <ClCompile Include="ProgressCanvas.cpp" />
+    <ClCompile Include="taskdb.cpp" />
     <ClCompile Include="TaskDelegate.cpp" />
     <ClCompile Include="TaskDialog.cpp" />
     <ClCompile Include="UdpSync.cpp" />
@@ -111,6 +112,7 @@
     <QtMoc Include="TaskDelegate.h" />
     <QtMoc Include="TaskDialog.h" />
     <ClInclude Include="logger.h" />
+    <ClInclude Include="taskdb.h" />
     <ClInclude Include="TaskItem.h" />
     <QtMoc Include="weatherclient.h" />
     <QtMoc Include="ProgressCanvas.h" />
