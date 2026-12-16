@@ -94,6 +94,7 @@
   <ItemGroup>
     <ClCompile Include="digitfilter.cpp" />
     <ClCompile Include="hotkeyfilter.cpp" />
+    <ClCompile Include="logger.cpp" />
     <ClCompile Include="overlays.cpp" />
     <ClCompile Include="ProgressCanvas.cpp" />
     <ClCompile Include="TaskDelegate.cpp" />
@@ -109,6 +110,7 @@
     <QtMoc Include="UdpSync.h" />
     <QtMoc Include="TaskDelegate.h" />
     <QtMoc Include="TaskDialog.h" />
+    <ClInclude Include="logger.h" />
     <ClInclude Include="TaskItem.h" />
     <QtMoc Include="weatherclient.h" />
     <QtMoc Include="ProgressCanvas.h" />

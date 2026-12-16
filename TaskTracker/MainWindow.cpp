@@ -15,6 +15,8 @@
 #include "TaskDialog.h"
 // UdpSync.h — UDP-синхронизация (ЛР12).
 #include "UdpSync.h"
+// logger.h — журнал приложения (ЛР15).
+#include "logger.h"
 
 // QListView — виджет списка задач (ЛР5).
 #include <QListView>
@@ -58,6 +60,13 @@
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 {
+    // ЛР15: установка журнала ДО создания интерфейса.
+    const QString logDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QString logError;
+    if (!Logger::install(logDir, &logError))
+        qWarning() << "Не удалось установить журнал:" << logError;
+    qInfo() << "Приложение запущено. Журнал:" << Logger::filePath();
+
     setupUi();
 
     // ЛР13: клиент погоды.
@@ -86,14 +95,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
     m_autoSaveTimer.start(30000);
 }
 
-MainWindow::~MainWindow() {}
+MainWindow::~MainWindow()
+{
+    qInfo() << "Приложение закрывается";
+    Logger::shutdown();
+}
 
 void MainWindow::setupUi()
 {
     setWindowTitle("Task Tracker Pro");
     resize(1000, 700);
 
-    // Меню (ЛР2).
     QMenu* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Экспорт в TXT...", this, &MainWindow::exportTasksToFile);
     fileMenu->addSeparator();
@@ -103,7 +115,6 @@ void MainWindow::setupUi()
     setCentralWidget(central);
     auto* root = new QVBoxLayout(central);
 
-    // --- Панель кнопок ---
     auto* btnRow = new QHBoxLayout();
     m_addBtn = new QPushButton("+ Добавить задачу", this);
     m_editBtn = new QPushButton("Редактировать", this);
@@ -113,8 +124,8 @@ void MainWindow::setupUi()
     m_weatherBtn = new QPushButton("Погода в городе", this);
     m_shareBtn = new QPushButton("Поделиться", this);
     m_shareIpBtn = new QPushButton("Отправить на IP...", this);
+    m_logBtn = new QPushButton("Журнал", this);
 
-    // Стилизация (QSS).
     QString btnStyle = "QPushButton { padding: 8px; border-radius: 4px; background-color: #ecf0f1; border: 1px solid #bdc3c7; }"
         "QPushButton:hover { background-color: #d5dbdb; }";
     m_addBtn->setStyleSheet(btnStyle + "background-color: #2ecc71; color: white; border: none; font-weight: bold;");
@@ -130,15 +141,14 @@ void MainWindow::setupUi()
     btnRow->addWidget(m_shareBtn);
     btnRow->addWidget(m_shareIpBtn);
     btnRow->addStretch();
+    btnRow->addWidget(m_logBtn);
     btnRow->addWidget(m_weatherBtn);
     root->addLayout(btnRow);
 
-    // --- Поле поиска (ЛР17, Ctrl+F) ---
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setPlaceholderText("Поиск по задачам... (Ctrl+F)");
     root->addWidget(m_searchEdit);
 
-    // --- Список задач с делегатом ---
     m_model = new QStandardItemModel(this);
     m_model->setHorizontalHeaderLabels({ "Задачи" });
 
@@ -150,7 +160,6 @@ void MainWindow::setupUi()
     m_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     root->addWidget(m_view, 1);
 
-    // --- Нижняя панель прогресса ---
     auto* botRow = new QHBoxLayout();
     m_canvas = new ProgressCanvas(this);
     m_progressBar = new QProgressBar(this);
@@ -162,7 +171,6 @@ void MainWindow::setupUi()
     botRow->addWidget(m_statusLabel, 1);
     root->addLayout(botRow);
 
-    // --- Подключения ---
     connect(m_addBtn, &QPushButton::clicked, this, &MainWindow::addTask);
     connect(m_editBtn, &QPushButton::clicked, this, &MainWindow::editTask);
     connect(m_removeBtn, &QPushButton::clicked, this, &MainWindow::removeTask);
@@ -171,10 +179,10 @@ void MainWindow::setupUi()
     connect(m_weatherBtn, &QPushButton::clicked, this, &MainWindow::checkWeather);
     connect(m_shareBtn, &QPushButton::clicked, this, &MainWindow::shareTask);
     connect(m_shareIpBtn, &QPushButton::clicked, this, &MainWindow::shareTaskToIp);
+    connect(m_logBtn, &QPushButton::clicked, this, &MainWindow::showLogPath);
 
     connect(m_model, &QStandardItemModel::itemChanged, this, &MainWindow::onItemChanged);
 
-    // ЛР17: фильтрация по мере ввода в поле поиска.
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
         const QString query = text.trimmed().toLower();
         for (int i = 0; i < m_model->rowCount(); ++i) {
@@ -187,13 +195,10 @@ void MainWindow::setupUi()
         refreshStatus();
         });
 
-    // ЛР7: глобальный перехват Ctrl+F.
     m_hotkeyFilter = new HotkeyFilter(this);
     qApp->installEventFilter(m_hotkeyFilter);
     connect(m_hotkeyFilter, &HotkeyFilter::findRequested, this, &MainWindow::onFindRequested);
 }
-
-// --- Вспомогательные методы ---
 
 TaskItem MainWindow::itemFromIndex(const QModelIndex& index) const
 {
@@ -235,8 +240,6 @@ void MainWindow::refreshStatus()
     }
 }
 
-// --- Слоты CRUD (ЛР5) ---
-
 void MainWindow::addTask()
 {
     TaskDialog dlg(this);
@@ -249,6 +252,7 @@ void MainWindow::addTask()
         m_model->appendRow(item);
         updateProgress();
         refreshStatus();
+        qInfo() << "Добавлена задача:" << task.title;
         if (m_note) m_note->showAnimated("Задача добавлена");
     }
 }
@@ -268,6 +272,7 @@ void MainWindow::editTask()
         auto* item = m_model->itemFromIndex(idx);
         updateItemFromTask(item, newTask);
         updateProgress();
+        qInfo() << "Задача обновлена:" << newTask.title;
         if (m_note) m_note->showAnimated("Задача обновлена");
     }
 }
@@ -276,9 +281,11 @@ void MainWindow::removeTask()
 {
     QModelIndex idx = m_view->currentIndex();
     if (idx.isValid()) {
+        const QString title = idx.data(Qt::DisplayRole).toString();
         m_model->removeRow(idx.row());
         updateProgress();
         refreshStatus();
+        qInfo() << "Задача удалена:" << title;
         if (m_note) m_note->showAnimated("Задача удалена");
     }
 }
@@ -286,10 +293,12 @@ void MainWindow::removeTask()
 void MainWindow::clearTasks()
 {
     if (QMessageBox::question(this, "Очистка", "Удалить все задачи?") != QMessageBox::Yes) return;
+    const int count = m_model->rowCount();
     m_model->clear();
     m_model->setHorizontalHeaderLabels({ "Задачи" });
     updateProgress();
     refreshStatus();
+    qInfo() << "Список очищен, удалено задач:" << count;
     if (m_note) m_note->showAnimated("Список очищен");
 }
 
@@ -313,8 +322,6 @@ void MainWindow::updateProgress()
     if (m_canvas) m_canvas->setProgress(completed, total);
 }
 
-// --- ЛР13: Погода ---
-
 void MainWindow::checkWeather()
 {
     QModelIndex idx = m_view->currentIndex();
@@ -330,10 +337,9 @@ void MainWindow::checkWeather()
 void MainWindow::onWeatherReceived(double temp, const QString& desc)
 {
     m_statusLabel->setText(QString("Погода: %1°C, %2").arg(temp).arg(desc));
+    qInfo() << "Погода получена:" << temp << desc;
     if (m_note) m_note->showAnimated(QString("Погода: %1°C").arg(temp));
 }
-
-// --- ЛР12: UDP ---
 
 void MainWindow::shareTask()
 {
@@ -344,6 +350,7 @@ void MainWindow::shareTask()
     }
     TaskItem task = itemFromIndex(idx);
     m_udpSync->sendTask(task);
+    qInfo() << "Отправка задачи (Broadcast):" << task.title;
 }
 
 void MainWindow::shareTaskToIp()
@@ -361,6 +368,7 @@ void MainWindow::shareTaskToIp()
         QLineEdit::Normal, "192.168.1.", &ok);
     if (ok && !ip.trimmed().isEmpty()) {
         m_udpSync->sendTaskTo(task, ip.trimmed());
+        qInfo() << "Отправка задачи на" << ip << ":" << task.title;
     }
 }
 
@@ -372,10 +380,9 @@ void MainWindow::onTaskReceived(const TaskItem& task)
     m_model->appendRow(item);
     updateProgress();
     refreshStatus();
+    qInfo() << "Получена задача по сети:" << task.title;
     if (m_note) m_note->showAnimated("Получена новая задача!");
 }
-
-// --- ЛР17: Поиск (Ctrl+F) ---
 
 void MainWindow::onFindRequested()
 {
@@ -383,7 +390,11 @@ void MainWindow::onFindRequested()
     m_searchEdit->selectAll();
 }
 
-// --- ЛР10: Сохранение и Экспорт ---
+void MainWindow::showLogPath()
+{
+    QMessageBox::information(this, "Журнал",
+        QString("Путь к журналу:\n%1").arg(Logger::filePath()));
+}
 
 QString MainWindow::getStorageFilePath() const
 {
@@ -406,6 +417,10 @@ void MainWindow::saveTasksToJson()
     QFile file(getStorageFilePath());
     if (file.open(QIODevice::WriteOnly)) {
         file.write(QJsonDocument(root).toJson());
+        qDebug() << "[SAVE] Задачи сохранены в" << getStorageFilePath();
+    }
+    else {
+        qCritical() << "Не удалось сохранить файл:" << file.errorString();
     }
 }
 
@@ -428,6 +443,7 @@ void MainWindow::loadTasksFromJson()
         m_model->appendRow(item);
     }
     refreshStatus();
+    qInfo() << "Загружено задач из JSON:" << m_model->rowCount();
 }
 
 void MainWindow::exportTasksToFile()
@@ -437,6 +453,7 @@ void MainWindow::exportTasksToFile()
 
     QFile file(fileName);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        qCritical() << "Не удалось открыть файл для записи:" << file.errorString();
         QMessageBox::warning(this, "Ошибка", "Не удалось открыть файл для записи");
         return;
     }
@@ -456,11 +473,13 @@ void MainWindow::exportTasksToFile()
         out << "-----------------------------------\n";
     }
     file.close();
+    qInfo() << "Экспорт в TXT:" << fileName;
     if (m_note) m_note->showAnimated("Задачи экспортированы");
 }
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    qInfo() << "Приложение закрывается";
     saveTasksToJson();
     QMainWindow::closeEvent(event);
 }

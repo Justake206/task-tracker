@@ -1,7 +1,7 @@
 ﻿#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-// QMainWindow — базовый класс главного окна (меню, статус-бар).
+// QMainWindow — базовый класс главного окна.
 #include <QMainWindow>
 // QStandardItemModel — модель данных для списка задач (ЛР5).
 #include <QStandardItemModel>
@@ -10,7 +10,7 @@
 // TaskItem.h — структура данных задачи (ЛР10).
 #include "TaskItem.h"
 
-// --- Предварительные объявления (forward declarations) ---
+// --- Предварительные объявления ---
 class QListView;
 class QPushButton;
 class QLabel;
@@ -24,7 +24,6 @@ class WeatherClient;
 class NotificationWidget;
 class TaskDelegate;
 class UdpSync;
-class Logger;
 
 class MainWindow : public QMainWindow
 {
@@ -38,32 +37,20 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
-    // --- CRUD (ЛР5) ---
     void addTask();
     void editTask();
     void removeTask();
     void clearTasks();
-
-    // --- Прогресс (ЛР6) ---
     void updateProgress();
-
-    // --- Обработка изменения чекбокса (ЛР5) ---
     void onItemChanged(QStandardItem* item);
-
-    // --- Погода (ЛР13) ---
     void checkWeather();
     void onWeatherReceived(double temp, const QString& desc);
-
-    // --- Экспорт (ЛР10) ---
     void exportTasksToFile();
-
-    // --- UDP (ЛР12) ---
     void shareTask();
     void shareTaskToIp();
     void onTaskReceived(const TaskItem& task);
-
-    // --- Поиск (ЛР17, Ctrl+F) ---
     void onFindRequested();
+    void showLogPath();
 
 private:
     void setupUi();
@@ -71,17 +58,13 @@ private:
     void loadTasksFromJson();
     QString getStorageFilePath() const;
 
-    // --- Вспомогательные методы для работы с моделью ---
     TaskItem itemFromIndex(const QModelIndex& index) const;
     void updateItemFromTask(QStandardItem* item, const TaskItem& task);
-
-    // --- Обновление статуса (счётчик, поиск) ---
     void refreshStatus();
 
-    // --- Виджеты и модели ---
     QStandardItemModel* m_model = nullptr;
     QListView* m_view = nullptr;
-    QLineEdit* m_searchEdit = nullptr;   // Поле поиска (ЛР17, Ctrl+F)
+    QLineEdit* m_searchEdit = nullptr;
     QPushButton* m_addBtn = nullptr;
     QPushButton* m_editBtn = nullptr;
     QPushButton* m_removeBtn = nullptr;
@@ -90,10 +73,10 @@ private:
     QPushButton* m_weatherBtn = nullptr;
     QPushButton* m_shareBtn = nullptr;
     QPushButton* m_shareIpBtn = nullptr;
+    QPushButton* m_logBtn = nullptr;
     QLabel* m_statusLabel = nullptr;
     QProgressBar* m_progressBar = nullptr;
 
-    // --- Компоненты из лабораторных работ ---
     DigitFilter* m_digitFilter = nullptr;
     HotkeyFilter* m_hotkeyFilter = nullptr;
     ProgressCanvas* m_canvas = nullptr;
@@ -102,8 +85,7 @@ private:
     TaskDelegate* m_delegate = nullptr;
     UdpSync* m_udpSync = nullptr;
 
-    // --- Автосохранение (ЛР3) ---
     QTimer m_autoSaveTimer;
 };
 
-#endif 
+#endif // MAINWINDOW_H
