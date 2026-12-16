@@ -1,0 +1,58 @@
+cmake_minimum_required(VERSION 3.16)
+project(TaskTracker VERSION 1.0.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
+
+find_package(Qt6 6.3 REQUIRED COMPONENTS Core Gui Widgets Sql Network Concurrent)
+
+qt_standard_project_setup()
+
+qt_add_executable(TaskTracker
+    TaskTracker/main.cpp
+    TaskTracker/MainWindow.cpp
+    TaskTracker/MainWindow.h
+    TaskTracker/TaskItem.h
+    TaskTracker/TaskDialog.cpp
+    TaskTracker/TaskDialog.h
+    TaskTracker/TaskDelegate.cpp
+    TaskTracker/TaskDelegate.h
+    TaskTracker/ProgressCanvas.cpp
+    TaskTracker/ProgressCanvas.h
+    TaskTracker/digitfilter.cpp
+    TaskTracker/digitfilter.h
+    TaskTracker/hotkeyfilter.cpp
+    TaskTracker/hotkeyfilter.h
+    TaskTracker/overlays.cpp
+    TaskTracker/overlays.h
+    TaskTracker/weatherclient.cpp
+    TaskTracker/weatherclient.h
+    TaskTracker/UdpSync.cpp
+    TaskTracker/UdpSync.h
+    TaskTracker/taskdb.cpp
+    TaskTracker/taskdb.h
+    TaskTracker/logger.cpp
+    TaskTracker/logger.h
+    tests/test_simple.cpp
+    tests/test_simple.h
+)
+
+target_link_libraries(TaskTracker PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
+    Qt6::Sql
+    Qt6::Network
+    Qt6::Concurrent
+)
+
+set_target_properties(TaskTracker PROPERTIES
+    WIN32_EXECUTABLE OFF
+    MACOSX_BUNDLE OFF
+)
+
+install(TARGETS TaskTracker
+    BUNDLE DESTINATION .
+    RUNTIME DESTINATION bin
+)
