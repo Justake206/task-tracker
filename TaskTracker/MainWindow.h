@@ -1,20 +1,22 @@
 ﻿#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-// QMainWindow — базовый класс для главного окна (с меню, статус-баром).
+// QMainWindow — базовый класс главного окна (меню, статус-бар).
 #include <QMainWindow>
-// QStandardItemModel — модель данных для списка задач.
+// QStandardItemModel — модель данных для списка задач (ЛР5).
 #include <QStandardItemModel>
 // QTimer — таймер автосохранения (ЛР3).
 #include <QTimer>
-// TaskItem.h — структура данных задачи.
+// TaskItem.h — структура данных задачи (ЛР10).
 #include "TaskItem.h"
 
-// --- Forward declarations (чтобы не тянуть заголовки в .h) ---
+// --- Предварительные объявления (forward declarations) ---
 class QListView;
 class QPushButton;
 class QLabel;
 class QProgressBar;
+class QLineEdit;
+class QComboBox;
 class DigitFilter;
 class HotkeyFilter;
 class ProgressCanvas;
@@ -22,6 +24,7 @@ class WeatherClient;
 class NotificationWidget;
 class TaskDelegate;
 class UdpSync;
+class Logger;
 
 class MainWindow : public QMainWindow
 {
@@ -35,21 +38,32 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
-    // --- Слоты кнопок ---
+    // --- CRUD (ЛР5) ---
     void addTask();
     void editTask();
     void removeTask();
     void clearTasks();
+
+    // --- Прогресс (ЛР6) ---
+    void updateProgress();
+
+    // --- Обработка изменения чекбокса (ЛР5) ---
+    void onItemChanged(QStandardItem* item);
+
+    // --- Погода (ЛР13) ---
     void checkWeather();
     void onWeatherReceived(double temp, const QString& desc);
-    void updateProgress();
-    void onItemChanged(QStandardItem* item);
+
+    // --- Экспорт (ЛР10) ---
     void exportTasksToFile();
 
-    // --- Слоты UDP (ЛР12) ---
-    void shareTask();         // Broadcast.
-    void shareTaskToIp();     // На конкретный IP.
+    // --- UDP (ЛР12) ---
+    void shareTask();
+    void shareTaskToIp();
     void onTaskReceived(const TaskItem& task);
+
+    // --- Поиск (ЛР17, Ctrl+F) ---
+    void onFindRequested();
 
 private:
     void setupUi();
@@ -57,33 +71,39 @@ private:
     void loadTasksFromJson();
     QString getStorageFilePath() const;
 
+    // --- Вспомогательные методы для работы с моделью ---
     TaskItem itemFromIndex(const QModelIndex& index) const;
     void updateItemFromTask(QStandardItem* item, const TaskItem& task);
 
+    // --- Обновление статуса (счётчик, поиск) ---
+    void refreshStatus();
+
     // --- Виджеты и модели ---
-    QStandardItemModel* m_model;
-    QListView* m_view;
-    QPushButton* m_addBtn;
-    QPushButton* m_editBtn;
-    QPushButton* m_removeBtn;
-    QPushButton* m_clearBtn;
-    QPushButton* m_exportBtn;
-    QPushButton* m_weatherBtn;
-    QPushButton* m_shareBtn;
-    QPushButton* m_shareIpBtn; // Кнопка «Отправить на IP».
-    QLabel* m_statusLabel;
-    QProgressBar* m_progressBar;
+    QStandardItemModel* m_model = nullptr;
+    QListView* m_view = nullptr;
+    QLineEdit* m_searchEdit = nullptr;   // Поле поиска (ЛР17, Ctrl+F)
+    QPushButton* m_addBtn = nullptr;
+    QPushButton* m_editBtn = nullptr;
+    QPushButton* m_removeBtn = nullptr;
+    QPushButton* m_clearBtn = nullptr;
+    QPushButton* m_exportBtn = nullptr;
+    QPushButton* m_weatherBtn = nullptr;
+    QPushButton* m_shareBtn = nullptr;
+    QPushButton* m_shareIpBtn = nullptr;
+    QLabel* m_statusLabel = nullptr;
+    QProgressBar* m_progressBar = nullptr;
 
-    // --- Компоненты из лаб ---
-    DigitFilter* m_digitFilter;
-    HotkeyFilter* m_hotkeyFilter;
-    ProgressCanvas* m_canvas;
-    WeatherClient* m_weatherClient;
-    NotificationWidget* m_note;
-    TaskDelegate* m_delegate;
-    UdpSync* m_udpSync;
+    // --- Компоненты из лабораторных работ ---
+    DigitFilter* m_digitFilter = nullptr;
+    HotkeyFilter* m_hotkeyFilter = nullptr;
+    ProgressCanvas* m_canvas = nullptr;
+    WeatherClient* m_weatherClient = nullptr;
+    NotificationWidget* m_note = nullptr;
+    TaskDelegate* m_delegate = nullptr;
+    UdpSync* m_udpSync = nullptr;
 
+    // --- Автосохранение (ЛР3) ---
     QTimer m_autoSaveTimer;
 };
 
-#endif // MAINWINDOW_H
+#endif 
