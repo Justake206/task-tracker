@@ -37,7 +37,7 @@
   </ImportGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
     <QtInstall>6.8.3_msvc2022_64</QtInstall>
-    <QtModules>core;gui;network;widgets;concurrent;sql</QtModules>
+    <QtModules>core;gui;network;testlib;widgets;concurrent;sql</QtModules>
     <QtBuildConfig>debug</QtBuildConfig>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'" Label="QtSettings">
@@ -92,6 +92,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\tests\test_simple.cpp" />
     <ClCompile Include="digitfilter.cpp" />
     <ClCompile Include="hotkeyfilter.cpp" />
     <ClCompile Include="logger.cpp" />
@@ -111,6 +112,7 @@
     <QtMoc Include="UdpSync.h" />
     <QtMoc Include="TaskDelegate.h" />
     <QtMoc Include="TaskDialog.h" />
+    <ClInclude Include="..\tests\test_simple.h" />
     <ClInclude Include="logger.h" />
     <ClInclude Include="taskdb.h" />
     <ClInclude Include="TaskItem.h" />
