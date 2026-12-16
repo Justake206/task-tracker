@@ -1,24 +1,33 @@
 ﻿#ifndef TASKDELEGATE_H
 #define TASKDELEGATE_H
 
-// QStyledItemDelegate — базовый класс для делегатов, отвечающих за отрисовку ячеек (ЛР5).
+// QStyledItemDelegate — базовый класс делегата (ЛР5).
 #include <QStyledItemDelegate>
+// QColor — цвета фона/текста (для переключения темы).
+#include <QColor>
 
-// TaskDelegate — кастомный делегат для красивого отображения задач в QListView.
+// TaskDelegate — кастомный делегат отрисовки задачи (ЛР5).
+// Хранит цвета фона и текста, чтобы соответствовать выбранной теме.
 class TaskDelegate : public QStyledItemDelegate
 {
-    Q_OBJECT // Q_OBJECT не обязателен для делегатов, но не мешает (для сигналов/слотов).
-
+    Q_OBJECT
 public:
     explicit TaskDelegate(QObject* parent = nullptr);
 
-    // paint() — метод, который рисует одну задачу (ЛР5 + ЛР6).
-    // Переопределяем стандартную отрисовку, чтобы нарисовать полоску приоритета,
-    // зачеркивание для выполненных, описание мелким шрифтом и дедлайн.
-    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+    // Установить цвета для текущей темы (тёмная/светлая).
+    void setThemeColors(const QColor& rowEven, const QColor& rowOdd,
+        const QColor& text, const QColor& selected);
 
-    // sizeHint() — задаёт высоту строки в списке (чтобы влезло описание и дата).
-    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+        const QModelIndex& index) const override;
+    QSize sizeHint(const QStyleOptionViewItem& option,
+        const QModelIndex& index) const override;
+
+private:
+    QColor m_rowEven = QColor("#252526"); // фон чётных строк
+    QColor m_rowOdd = QColor("#2d2d30"); // фон нечётных строк
+    QColor m_text = QColor("#e0e0e0"); // цвет текста
+    QColor m_selected = QColor("#1abc9c"); // цвет выделения
 };
 
 #endif // TASKDELEGATE_H

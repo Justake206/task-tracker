@@ -1,13 +1,27 @@
 ﻿#include "TaskDelegate.h"
+// QPainter — рисование ячейки (ЛР6).
 #include <QPainter>
+// QApplication — доступ к стилю (чекбокс).
 #include <QApplication>
+// QDate — работа с дедлайном.
 #include <QDate>
 
 TaskDelegate::TaskDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
-void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
+// Установка цветов для темы.
+void TaskDelegate::setThemeColors(const QColor& rowEven, const QColor& rowOdd,
+    const QColor& text, const QColor& selected)
 {
-    // Получаем данные через роли (передадим их из MainWindow)
+    m_rowEven = rowEven;
+    m_rowOdd = rowOdd;
+    m_text = text;
+    m_selected = selected;
+}
+
+// Отрисовка одной задачи (ЛР5 + ЛР6).
+void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
+    const QModelIndex& index) const
+{
     QString title = index.data(Qt::DisplayRole).toString();
     QString desc = index.data(Qt::UserRole + 1).toString();
     QString city = index.data(Qt::UserRole + 2).toString();
@@ -15,27 +29,26 @@ void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, 
     int priority = index.data(Qt::UserRole + 4).toInt();
     bool isDone = index.data(Qt::CheckStateRole).toInt() == Qt::Checked;
 
-    // Цвета приоритета
-    QColor priorityColor = QColor("#2ecc71"); // Зеленый (обычный)
-    if (priority == 1) priorityColor = QColor("#f39c12"); // Оранжевый
-    if (priority == 2) priorityColor = QColor("#e74c3c"); // Красный
-    if (isDone) priorityColor = Qt::gray;
+    QColor priorityColor = QColor("#2ecc71");
+    if (priority == 1) priorityColor = QColor("#f39c12");
+    if (priority == 2) priorityColor = QColor("#e74c3c");
+    if (isDone) priorityColor = QColor("#7f8c8d");
 
     painter->save();
-    QRect r = option.rect;
+    const QRect r = option.rect;
 
-    // 1. Фон (чередование строк для красоты)
+    // 1. Фон ячейки: используем цвета текущей темы.
     if (option.state & QStyle::State_Selected) {
-        painter->fillRect(r, option.palette.highlight());
+        painter->fillRect(r, m_selected);
     }
     else {
-        painter->fillRect(r, (index.row() % 2 == 0) ? QColor("#f9f9f9") : Qt::white);
+        painter->fillRect(r, (index.row() % 2 == 0) ? m_rowEven : m_rowOdd);
     }
 
-    // 2. Цветная полоска слева (ЛР6 - рисование)
+    // 2. Полоска приоритета слева.
     painter->fillRect(QRect(r.left(), r.top(), 5, r.height()), priorityColor);
 
-    // 3. Чекбокс (сдвигаем отрисовку вправо)
+    // 3. Чекбокс.
     QRect checkRect(r.left() + 10, r.top() + (r.height() - 16) / 2, 16, 16);
     QStyleOptionButton checkOpt;
     checkOpt.rect = checkRect;
@@ -43,19 +56,18 @@ void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, 
     checkOpt.state |= QStyle::State_Enabled;
     QApplication::style()->drawPrimitive(QStyle::PE_IndicatorCheckBox, &checkOpt, painter);
 
-    // 4. Текст (Заголовок + Описание + Дата)
-    painter->setPen(isDone ? Qt::gray : Qt::black);
+    // 4. Заголовок: цвет текста из темы, выполненные — серые и зачёркнутые.
+    painter->setPen(isDone ? QColor("#7f8c8d") : m_text);
     QFont titleFont = painter->font();
     titleFont.setBold(true);
-    titleFont.setStrikeOut(isDone); // Зачеркиваем выполненные
+    titleFont.setStrikeOut(isDone);
     painter->setFont(titleFont);
-
     QRect titleRect = r.adjusted(35, 5, -100, -r.height() / 2);
     painter->drawText(titleRect, Qt::AlignLeft | Qt::AlignVCenter, title);
 
-    // Описание (мелким шрифтом)
+    // 5. Описание.
     if (!desc.isEmpty() && !isDone) {
-        painter->setPen(QColor("#7f8c8d"));
+        painter->setPen(QColor("#95a5a6"));
         QFont descFont = painter->font();
         descFont.setBold(false);
         descFont.setPointSize(9);
@@ -64,17 +76,19 @@ void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, 
         painter->drawText(descRect, Qt::AlignLeft | Qt::AlignTop, desc);
     }
 
-    // Дедлайн (справа)
+    // 6. Дедлайн.
     if (deadline.isValid()) {
-        painter->setPen(deadline < QDate::currentDate() && !isDone ? QColor("#e74c3c") : QColor("#95a5a6"));
+        painter->setPen(deadline < QDate::currentDate() && !isDone
+            ? QColor("#e74c3c") : QColor("#95a5a6"));
         QFont dateFont = painter->font();
         dateFont.setPointSize(8);
         painter->setFont(dateFont);
         QRect dateRect(r.right() - 90, r.top(), 80, r.height());
-        painter->drawText(dateRect, Qt::AlignRight | Qt::AlignVCenter, deadline.toString("dd.MM.yyyy"));
+        painter->drawText(dateRect, Qt::AlignRight | Qt::AlignVCenter,
+            deadline.toString("dd.MM.yyyy"));
     }
 
-    // Город (ЛР13 - если есть)
+    // 7. Город.
     if (!city.isEmpty() && !isDone) {
         painter->setPen(QColor("#3498db"));
         QFont cityFont = painter->font();
@@ -87,9 +101,9 @@ void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, 
     painter->restore();
 }
 
-QSize TaskDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
+QSize TaskDelegate::sizeHint(const QStyleOptionViewItem& option,
+    const QModelIndex& index) const
 {
     Q_UNUSED(index);
-    // Делаем строки повыше, чтобы влезло описание
     return QSize(option.rect.width(), 60);
 }

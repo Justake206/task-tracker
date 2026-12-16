@@ -63,6 +63,14 @@
 #include <QtConcurrent/QtConcurrentRun>
 // QFutureWatcher — отслеживание фоновой задачи (ЛР9).
 #include <QFutureWatcher>
+// QIcon — иконки для кнопок.
+#include <QIcon>
+// QStyle — стандартные иконки/стиль.
+#include <QStyle>
+// QFrame — рамки/разделители.
+#include <QFrame>
+// QCheckBox — переключатель темы.
+#include <QCheckBox>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 {
@@ -92,7 +100,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
         qDebug() << "[UDP]" << msg;
         });
 
-    // ЛР11: инициализация SQLite.
+    // ЛР11: SQLite.
     m_db = new TaskDb();
     const QString dbPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/tasks.db";
     QString dbError;
@@ -123,9 +131,10 @@ MainWindow::~MainWindow()
 
 void MainWindow::setupUi()
 {
-    setWindowTitle("Task Tracker Pro");
-    resize(1000, 700);
+    setWindowTitle("Task Tracker Pro v1.0");
+    resize(1100, 750);
 
+    // Меню (ЛР2).
     QMenu* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Экспорт в TXT...", this, &MainWindow::exportTasksToFile);
     fileMenu->addSeparator();
@@ -134,48 +143,80 @@ void MainWindow::setupUi()
     auto* central = new QWidget(this);
     setCentralWidget(central);
     auto* root = new QVBoxLayout(central);
+    root->setContentsMargins(14, 14, 14, 14);
+    root->setSpacing(10);
 
-    auto* btnRow = new QHBoxLayout();
-    m_addBtn = new QPushButton("+ Добавить задачу", this);
+    // --- Панель 1: CRUD + экспорт ---
+    auto* crudRow = new QHBoxLayout();
+    m_addBtn = new QPushButton("Добавить задачу", this);
+    m_addBtn->setObjectName("addBtn");
     m_editBtn = new QPushButton("Редактировать", this);
     m_removeBtn = new QPushButton("Удалить", this);
+    m_removeBtn->setObjectName("removeBtn");
     m_clearBtn = new QPushButton("Очистить всё", this);
     m_exportBtn = new QPushButton("Экспорт в TXT", this);
-    m_weatherBtn = new QPushButton("Погода в городе", this);
-    m_shareBtn = new QPushButton("Поделиться", this);
+
+    m_addBtn->setIcon(style()->standardIcon(QStyle::SP_FileIcon));
+    m_editBtn->setIcon(style()->standardIcon(QStyle::SP_FileDialogDetailedView));
+    m_removeBtn->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
+    m_clearBtn->setIcon(style()->standardIcon(QStyle::SP_DialogResetButton));
+    m_exportBtn->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
+
+    crudRow->addWidget(m_addBtn);
+    crudRow->addWidget(m_editBtn);
+    crudRow->addWidget(m_removeBtn);
+    crudRow->addWidget(m_clearBtn);
+    crudRow->addWidget(m_exportBtn);
+    crudRow->addStretch();
+    root->addLayout(crudRow);
+
+    // --- Панель 2: сеть, погода, журнал, БД ---
+    auto* netRow = new QHBoxLayout();
+    m_shareBtn = new QPushButton("Поделиться (Broadcast)", this);
     m_shareIpBtn = new QPushButton("Отправить на IP...", this);
+    m_weatherBtn = new QPushButton("Погода в городе", this);
     m_logBtn = new QPushButton("Журнал", this);
-    // ЛР11: кнопки SQLite.
-    m_saveDbBtn = new QPushButton("В БД", this);
-    m_loadDbBtn = new QPushButton("Из БД", this);
+    m_saveDbBtn = new QPushButton("Сохранить в БД", this);
+    m_loadDbBtn = new QPushButton("Загрузить из БД", this);
 
-    QString btnStyle = "QPushButton { padding: 8px; border-radius: 4px; background-color: #ecf0f1; border: 1px solid #bdc3c7; }"
-        "QPushButton:hover { background-color: #d5dbdb; }";
-    m_addBtn->setStyleSheet(btnStyle + "background-color: #2ecc71; color: white; border: none; font-weight: bold;");
-    m_weatherBtn->setStyleSheet(btnStyle + "background-color: #3498db; color: white; border: none;");
-    m_shareBtn->setStyleSheet(btnStyle + "background-color: #9b59b6; color: white; border: none;");
-    m_shareIpBtn->setStyleSheet(btnStyle + "background-color: #8e44ad; color: white; border: none;");
-    m_saveDbBtn->setStyleSheet(btnStyle + "background-color: #16a085; color: white; border: none;");
-    m_loadDbBtn->setStyleSheet(btnStyle + "background-color: #1abc9c; color: white; border: none;");
+    m_shareBtn->setIcon(style()->standardIcon(QStyle::SP_DriveNetIcon));
+    m_shareIpBtn->setIcon(style()->standardIcon(QStyle::SP_ComputerIcon));
+    m_weatherBtn->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
+    m_logBtn->setIcon(style()->standardIcon(QStyle::SP_FileDialogInfoView));
+    m_saveDbBtn->setIcon(style()->standardIcon(QStyle::SP_DialogApplyButton));
+    m_loadDbBtn->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
 
-    btnRow->addWidget(m_addBtn);
-    btnRow->addWidget(m_editBtn);
-    btnRow->addWidget(m_removeBtn);
-    btnRow->addWidget(m_clearBtn);
-    btnRow->addWidget(m_exportBtn);
-    btnRow->addWidget(m_shareBtn);
-    btnRow->addWidget(m_shareIpBtn);
-    btnRow->addStretch();
-    btnRow->addWidget(m_saveDbBtn);
-    btnRow->addWidget(m_loadDbBtn);
-    btnRow->addWidget(m_logBtn);
-    btnRow->addWidget(m_weatherBtn);
-    root->addLayout(btnRow);
+    netRow->addWidget(m_shareBtn);
+    netRow->addWidget(m_shareIpBtn);
+    netRow->addWidget(m_weatherBtn);
+    netRow->addWidget(m_logBtn);
+    netRow->addStretch();
+    netRow->addWidget(m_saveDbBtn);
+    netRow->addWidget(m_loadDbBtn);
+    root->addLayout(netRow);
 
+    // Переключатель темы.
+    m_themeCheck = new QCheckBox("Тёмная тема", this);
+    m_themeCheck->setChecked(true);
+    crudRow->addWidget(m_themeCheck);
+    connect(m_themeCheck, &QCheckBox::toggled, this, [this](bool dark) {
+        if (dark) applyDarkTheme();
+        else applyLightTheme();
+        });
+
+    // Разделитель.
+    auto* sep = new QFrame(this);
+    sep->setObjectName("separator");
+    sep->setFrameShape(QFrame::HLine);
+    root->addWidget(sep);
+
+    // Поле поиска (ЛР17, Ctrl+F).
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setPlaceholderText("Поиск по задачам... (Ctrl+F)");
+    m_searchEdit->setClearButtonEnabled(true);
     root->addWidget(m_searchEdit);
 
+    // Список задач с делегатом (ЛР5).
     m_model = new QStandardItemModel(this);
     m_model->setHorizontalHeaderLabels({ "Задачи" });
 
@@ -187,17 +228,20 @@ void MainWindow::setupUi()
     m_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     root->addWidget(m_view, 1);
 
+    // Нижняя панель: прогресс + статус (ЛР6).
     auto* botRow = new QHBoxLayout();
     m_canvas = new ProgressCanvas(this);
     m_progressBar = new QProgressBar(this);
     m_progressBar->setRange(0, 100);
     m_statusLabel = new QLabel("Добро пожаловать!", this);
+    m_statusLabel->setObjectName("statusLabel");
 
     botRow->addWidget(m_canvas);
     botRow->addWidget(m_progressBar);
     botRow->addWidget(m_statusLabel, 1);
     root->addLayout(botRow);
 
+    // --- Подключения ---
     connect(m_addBtn, &QPushButton::clicked, this, &MainWindow::addTask);
     connect(m_editBtn, &QPushButton::clicked, this, &MainWindow::editTask);
     connect(m_removeBtn, &QPushButton::clicked, this, &MainWindow::removeTask);
@@ -212,6 +256,7 @@ void MainWindow::setupUi()
 
     connect(m_model, &QStandardItemModel::itemChanged, this, &MainWindow::onItemChanged);
 
+    // ЛР17: фильтрация по мере ввода.
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
         const QString query = text.trimmed().toLower();
         for (int i = 0; i < m_model->rowCount(); ++i) {
@@ -224,10 +269,92 @@ void MainWindow::setupUi()
         refreshStatus();
         });
 
+    // ЛР7: глобальный перехват Ctrl+F.
     m_hotkeyFilter = new HotkeyFilter(this);
     qApp->installEventFilter(m_hotkeyFilter);
     connect(m_hotkeyFilter, &HotkeyFilter::findRequested, this, &MainWindow::onFindRequested);
+
+    // Тёмная тема по умолчанию.
+    applyDarkTheme();
 }
+
+// ---------------------------------------------------------------
+// Тёмная тема (QSS + цвета делегата)
+// ---------------------------------------------------------------
+void MainWindow::applyDarkTheme()
+{
+    setStyleSheet(R"(
+        QMainWindow { background-color: #1e1e1e; }
+        QWidget { background-color: #1e1e1e; color: #e0e0e0; font-size: 13px; }
+        QMenuBar { background-color: #252526; color: #e0e0e0; }
+        QMenuBar::item:selected { background-color: #1abc9c; }
+        QMenu { background-color: #252526; color: #e0e0e0; }
+        QMenu::item:selected { background-color: #1abc9c; color: #ffffff; }
+        QPushButton { padding: 8px 14px; border-radius: 6px; background-color: #2d2d30; color: #e0e0e0; border: 1px solid #3c3c3c; }
+        QPushButton:hover { background-color: #3a3a3d; border-color: #1abc9c; }
+        QPushButton:pressed { background-color: #1abc9c; color: #ffffff; }
+        QPushButton#addBtn { background-color: #1abc9c; color: #ffffff; border: none; font-weight: bold; }
+        QPushButton#addBtn:hover { background-color: #16a085; }
+        QPushButton#removeBtn { border-color: #e74c3c; }
+        QPushButton#removeBtn:hover { background-color: #e74c3c; color: #ffffff; }
+        QLineEdit { padding: 6px 10px; border-radius: 6px; background-color: #2d2d30; color: #e0e0e0; border: 1px solid #3c3c3c; }
+        QLineEdit:focus { border: 1px solid #1abc9c; }
+        QListView { background-color: #252526; color: #e0e0e0; border: 1px solid #3c3c3c; border-radius: 6px; padding: 4px; }
+        QListView::item { padding: 6px; }
+        QListView::item:selected { background-color: #1abc9c; color: #ffffff; }
+        QProgressBar { background-color: #2d2d30; border: 1px solid #3c3c3c; border-radius: 6px; text-align: center; color: #e0e0e0; }
+        QProgressBar::chunk { background-color: #1abc9c; border-radius: 5px; }
+        QLabel { color: #e0e0e0; }
+        QLabel#statusLabel { color: #1abc9c; font-weight: bold; }
+        QFrame#separator { background-color: #3c3c3c; max-height: 1px; }
+    )");
+
+    // Установить цвета делегату (тёмная тема).
+    if (m_delegate)
+        m_delegate->setThemeColors(QColor("#252526"), QColor("#2d2d30"),
+            QColor("#e0e0e0"), QColor("#1abc9c"));
+}
+
+// ---------------------------------------------------------------
+// Светлая тема (QSS + цвета делегата)
+// ---------------------------------------------------------------
+void MainWindow::applyLightTheme()
+{
+    setStyleSheet(R"(
+        QMainWindow { background-color: #f5f6fa; }
+        QWidget { background-color: #f5f6fa; color: #2c3e50; font-size: 13px; }
+        QMenuBar { background-color: #ffffff; color: #2c3e50; }
+        QMenuBar::item:selected { background-color: #2980b9; color: #ffffff; }
+        QMenu { background-color: #ffffff; color: #2c3e50; }
+        QMenu::item:selected { background-color: #2980b9; color: #ffffff; }
+        QPushButton { padding: 8px 14px; border-radius: 6px; background-color: #ffffff; color: #2c3e50; border: 1px solid #bdc3c7; }
+        QPushButton:hover { background-color: #ecf0f1; border-color: #2980b9; }
+        QPushButton:pressed { background-color: #2980b9; color: #ffffff; }
+        QPushButton#addBtn { background-color: #27ae60; color: #ffffff; border: none; font-weight: bold; }
+        QPushButton#addBtn:hover { background-color: #219653; }
+        QPushButton#removeBtn { border-color: #e74c3c; }
+        QPushButton#removeBtn:hover { background-color: #e74c3c; color: #ffffff; }
+        QLineEdit { padding: 6px 10px; border-radius: 6px; background-color: #ffffff; color: #2c3e50; border: 1px solid #bdc3c7; }
+        QLineEdit:focus { border: 1px solid #2980b9; }
+        QListView { background-color: #ffffff; color: #2c3e50; border: 1px solid #bdc3c7; border-radius: 6px; padding: 4px; }
+        QListView::item { padding: 6px; }
+        QListView::item:selected { background-color: #2980b9; color: #ffffff; }
+        QProgressBar { background-color: #ecf0f1; border: 1px solid #bdc3c7; border-radius: 6px; text-align: center; color: #2c3e50; }
+        QProgressBar::chunk { background-color: #2980b9; border-radius: 5px; }
+        QLabel { color: #2c3e50; }
+        QLabel#statusLabel { color: #2980b9; font-weight: bold; }
+        QFrame#separator { background-color: #bdc3c7; max-height: 1px; }
+    )");
+
+    // Установить цвета делегату (светлая тема).
+    if (m_delegate)
+        m_delegate->setThemeColors(QColor("#ffffff"), QColor("#f5f6fa"),
+            QColor("#2c3e50"), QColor("#2980b9"));
+}
+
+// ---------------------------------------------------------------
+// Вспомогательные методы
+// ---------------------------------------------------------------
 
 TaskItem MainWindow::itemFromIndex(const QModelIndex& index) const
 {
@@ -269,9 +396,15 @@ void MainWindow::refreshStatus()
     }
 }
 
+// ---------------------------------------------------------------
+// CRUD задач (ЛР5)
+// ---------------------------------------------------------------
+
 void MainWindow::addTask()
 {
-    TaskDialog dlg(this);
+    // Передаём текущую тему в диалог.
+    const bool dark = m_themeCheck ? m_themeCheck->isChecked() : true;
+    TaskDialog dlg(this, dark);
     if (dlg.exec() == QDialog::Accepted) {
         TaskItem task = dlg.task();
         if (task.title.isEmpty()) return;
@@ -291,7 +424,10 @@ void MainWindow::editTask()
     QModelIndex idx = m_view->currentIndex();
     if (!idx.isValid()) return;
     TaskItem task = itemFromIndex(idx);
-    TaskDialog dlg(this);
+
+    // Передаём текущую тему в диалог.
+    const bool dark = m_themeCheck ? m_themeCheck->isChecked() : true;
+    TaskDialog dlg(this, dark);
     dlg.setTask(task);
     if (dlg.exec() == QDialog::Accepted) {
         TaskItem newTask = dlg.task();
@@ -351,6 +487,10 @@ void MainWindow::updateProgress()
     if (m_canvas) m_canvas->setProgress(completed, total);
 }
 
+// ---------------------------------------------------------------
+// Погода (ЛР13)
+// ---------------------------------------------------------------
+
 void MainWindow::checkWeather()
 {
     QModelIndex idx = m_view->currentIndex();
@@ -369,6 +509,10 @@ void MainWindow::onWeatherReceived(double temp, const QString& desc)
     qInfo() << "Погода получена:" << temp << desc;
     if (m_note) m_note->showAnimated(QString("Погода: %1°C").arg(temp));
 }
+
+// ---------------------------------------------------------------
+// UDP (ЛР12)
+// ---------------------------------------------------------------
 
 void MainWindow::shareTask()
 {
@@ -413,17 +557,29 @@ void MainWindow::onTaskReceived(const TaskItem& task)
     if (m_note) m_note->showAnimated("Получена новая задача!");
 }
 
+// ---------------------------------------------------------------
+// Поиск (ЛР17)
+// ---------------------------------------------------------------
+
 void MainWindow::onFindRequested()
 {
     m_searchEdit->setFocus();
     m_searchEdit->selectAll();
 }
 
+// ---------------------------------------------------------------
+// Журнал (ЛР15)
+// ---------------------------------------------------------------
+
 void MainWindow::showLogPath()
 {
     QMessageBox::information(this, "Журнал",
         QString("Путь к журналу:\n%1").arg(Logger::filePath()));
 }
+
+// ---------------------------------------------------------------
+// JSON-хранилище (ЛР10)
+// ---------------------------------------------------------------
 
 QString MainWindow::getStorageFilePath() const
 {
@@ -475,7 +631,10 @@ void MainWindow::loadTasksFromJson()
     qInfo() << "Загружено задач из JSON:" << m_model->rowCount();
 }
 
-// --- ЛР9 + ЛР10: многопоточный экспорт в TXT ---
+// ---------------------------------------------------------------
+// Многопоточный экспорт (ЛР9 + ЛР10)
+// ---------------------------------------------------------------
+
 void MainWindow::exportTasksToFile()
 {
     QString fileName = QFileDialog::getSaveFileName(this, "Экспорт задач", "", "Текстовые файлы (*.txt)");
@@ -489,16 +648,13 @@ void MainWindow::exportTasksToFile()
 
     m_statusLabel->setText("Экспорт в фоне...");
 
-    // ЛР9: QtConcurrent::run — задача уходит в пул потоков.
     QFuture<bool> future = QtConcurrent::run([tasks, fileName]() -> bool {
         QFile file(fileName);
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
             return false;
-
         QTextStream out(&file);
         out.setEncoding(QStringConverter::Utf8);
         out << "=== СПИСОК ЗАДАЧ ===\n\n";
-
         for (const TaskItem& t : tasks) {
             out << (t.isDone ? "[x] " : "[ ] ") << t.title << "\n";
             if (!t.description.isEmpty()) out << "    Описание: " << t.description << "\n";
@@ -522,7 +678,10 @@ void MainWindow::exportTasksToFile()
     watcher->setFuture(future);
 }
 
-// --- ЛР11: SQLite ---
+// ---------------------------------------------------------------
+// SQLite (ЛР11)
+// ---------------------------------------------------------------
+
 void MainWindow::saveToDb()
 {
     if (!m_db) return;
