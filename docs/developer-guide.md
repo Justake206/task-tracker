@@ -6,25 +6,6 @@
 
 Точка входа — `TaskTracker/main.cpp`. После создания QApplication программа задаёт имена организации Justake206 и приложения TaskTracker, запускает самопроверки и создаёт MainWindow. Окно связывает интерфейс, хранилища и сетевые клиенты через сигналы и слоты Qt.
 
-```mermaid
-flowchart TD
-    D[TaskDialog] --> T[TaskItem]
-    T --> W[MainWindow]
-    W <--> M[QStandardItemModel]
-    M --> V[QListView]
-    V --> A[TaskDelegate]
-    W --> P[ProgressCanvas и QProgressBar]
-    W --> N[NotificationWidget]
-    W <--> J[(tasks.json)]
-    W <--> B[TaskDb]
-    B <--> S[(tasks.db)]
-    W <--> U[UdpSync]
-    U <--> R[UDP 45454]
-    W <--> C[WeatherClient]
-    C <--> H[Open-Meteo]
-    W --> L[Logger]
-    L --> F[app.log]
-```
 
 Рабочий список живёт в QStandardItemModel. TaskItem переносит значения между представлениями данных. Загрузка из JSON и SQLite заново заполняет модель. Поступивший по сети объект добавляется отдельной строкой.
 
@@ -87,31 +68,6 @@ flowchart TD
 Методы `itemFromIndex()` и `updateItemFromTask()` определяют соответствие ролей полям. Приоритеты по порядку — обычная, важная и срочная задача. При чтении из модели id остаётся равным −1. При записи TaskDb выполняет DELETE и серию INSERT без id, поэтому ключи SQLite не сохраняют идентичность задач между записями.
 
 ## Поток данных при изменении задачи
-
-```mermaid
-sequenceDiagram
-    actor User as Пользователь
-    participant W as MainWindow
-    participant D as TaskDialog
-    participant M as QStandardItemModel
-    participant J as tasks.json
-    User->>W: Редактировать
-    W->>M: Чтение ролей выбранной строки
-    M-->>W: Значения полей
-    W->>W: Формирование TaskItem в itemFromIndex
-    W->>D: setTask и exec
-    alt OK и непустое название
-        D-->>W: task
-        W->>M: updateItemFromTask с прежним isDone
-        M-->>W: itemChanged
-        W->>W: updateProgress
-        W-->>User: Уведомление об изменении
-    else Отмена или пустое название
-        W-->>User: Прежние данные
-    end
-    Note over W,J: Каждые 30 секунд и при закрытии окна
-    W->>J: saveTasksToJson для всего списка
-```
 
 - **Поиск.** Обработчик textChanged приводит запрос, заголовок и описание к нижнему регистру и вызывает `setRowHidden()`. Метод `refreshStatus()` считает видимые строки. Прогресс рассчитывается по всей модели.
 - **Экспорт.** `exportTasksToFile()` копирует задачи в QList на потоке интерфейса. Лямбда QtConcurrent::run получает копию и записывает UTF-8. QFutureWatcher сообщает о завершении через finished.
