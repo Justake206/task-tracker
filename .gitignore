@@ -46,3 +46,4 @@ ui_*
 *.bak
 .DS_Store
 Thumbs.db
+build_cmake/ 
