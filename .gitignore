@@ -1,41 +1,48 @@
-# Visual Studio 
-.vs/ 
-*.user 
-*.suo 
-*.userosscache 
-*.sln.docstates 
-*.VC.db 
- 
-# Build results 
-[Dd]ebug/ 
-[Rr]elease/ 
-x64/ 
-x86/ 
-build/ 
-build_cmake/ 
-*.obj 
-*.exe 
-*.pdb 
-*.ilk 
-*.idb 
-*.exp 
-*.lib 
-*.tlog 
-*.log 
- 
-# Qt generated 
-moc_*.cpp 
-moc_*.h 
-qrc_*.cpp 
-ui_*.h 
-*.pro.user 
-*.qmake.stash 
- 
-# OS 
-Thumbs.db 
-Desktop.ini 
-.DS_Store 
- 
-# IDE 
-.vscode/ 
-.idea/
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+
+# CMake / сборка
+build/
+out/
+Debug/
+Release/
+x64/
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.log
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
+# Qt
+*.pro.user
+.qmake.stash
+moc_*
+qrc_*
+ui_*
+*.moc
+
+# Исполняемые файлы - исключаем везде, кроме dist/
+*.exe
+!dist/windows/*.exe
+!dist/linux/*.exe
+
+# DLL и .so в dist/ оставляем
+!dist/windows/*.dll
+!dist/linux/*.so
+
+# Прочее
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
