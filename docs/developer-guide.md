@@ -6,6 +6,25 @@
 
 Точка входа — `TaskTracker/main.cpp`. После создания QApplication программа задаёт имена организации Justake206 и приложения TaskTracker, запускает самопроверки и создаёт MainWindow. Окно связывает интерфейс, хранилища и сетевые клиенты через сигналы и слоты Qt.
 
+```mermaid
+flowchart TD
+    D[TaskDialog] --> T[TaskItem]
+    T --> W[MainWindow]
+    W <--> M[QStandardItemModel]
+    M --> V[QListView]
+    V --> A[TaskDelegate]
+    W --> P[ProgressCanvas и QProgressBar]
+    W --> N[NotificationWidget]
+    W <--> J[(tasks.json)]
+    W <--> B[TaskDb]
+    B <--> S[(tasks.db)]
+    W <--> U[UdpSync]
+    U <--> R[UDP 45454]
+    W <--> C[WeatherClient]
+    C <--> H[Open-Meteo]
+    W --> L[Logger]
+    L --> F[app.log]
+```
 
 Рабочий список живёт в QStandardItemModel. TaskItem переносит значения между представлениями данных. Загрузка из JSON и SQLite заново заполняет модель. Поступивший по сети объект добавляется отдельной строкой.
 
