@@ -47,3 +47,4 @@ ui_*
 .DS_Store
 Thumbs.db
 build_cmake/ 
+CMakeUserPresets.json 
