@@ -1,0 +1,2 @@
+QMainWindow { background-color: #1e1e1e; }
+QPushButton { padding: 8px 14px; border-radius: 6px; }

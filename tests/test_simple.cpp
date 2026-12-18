@@ -1,8 +1,8 @@
 #include "test_simple.h"
 // TaskItem.h — структура задачи (ЛР10).
-#include "../TaskTracker/TaskItem.h"
+#include "../src/models/TaskItem.h"
 // taskdb.h — SQLite-хранилище (ЛР11).
-#include "../TaskTracker/taskdb.h"
+#include "../src/storage/taskdb.h"
 // QDebug — вывод результатов.
 #include <QDebug>
 // QDate — для тестового дедлайна.

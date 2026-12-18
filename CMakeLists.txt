@@ -20,30 +20,30 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Core Gui Widgets Sql Network Concurrent
 
 # Цель — исполняемый файл.
 qt_add_executable(TaskTracker
-    TaskTracker/main.cpp
-    TaskTracker/MainWindow.cpp
-    TaskTracker/MainWindow.h
-    TaskTracker/TaskItem.h
-    TaskTracker/TaskDialog.cpp
-    TaskTracker/TaskDialog.h
-    TaskTracker/TaskDelegate.cpp
-    TaskTracker/TaskDelegate.h
-    TaskTracker/ProgressCanvas.cpp
-    TaskTracker/ProgressCanvas.h
-    TaskTracker/digitfilter.cpp
-    TaskTracker/digitfilter.h
-    TaskTracker/hotkeyfilter.cpp
-    TaskTracker/hotkeyfilter.h
-    TaskTracker/overlays.cpp
-    TaskTracker/overlays.h
-    TaskTracker/weatherclient.cpp
-    TaskTracker/weatherclient.h
-    TaskTracker/UdpSync.cpp
-    TaskTracker/UdpSync.h
-    TaskTracker/taskdb.cpp
-    TaskTracker/taskdb.h
-    TaskTracker/logger.cpp
-    TaskTracker/logger.h
+    src/main.cpp
+    src/windows/MainWindow.cpp
+    src/windows/MainWindow.h
+    src/models/TaskItem.h
+    src/windows/TaskDialog.cpp
+    src/windows/TaskDialog.h
+    src/widgets/TaskDelegate.cpp
+    src/widgets/TaskDelegate.h
+    src/widgets/ProgressCanvas.cpp
+    src/widgets/ProgressCanvas.h
+    src/core/digitfilter.cpp
+    src/core/digitfilter.h
+    src/core/hotkeyfilter.cpp
+    src/core/hotkeyfilter.h
+    src/widgets/overlays.cpp
+    src/widgets/overlays.h
+    src/api/weatherclient.cpp
+    src/api/weatherclient.h
+    src/network/UdpSync.cpp
+    src/network/UdpSync.h
+    src/storage/taskdb.cpp
+    src/storage/taskdb.h
+    src/core/logger.cpp
+    src/core/logger.h
     tests/test_simple.cpp
     tests/test_simple.h
 )
@@ -57,6 +57,29 @@ target_link_libraries(TaskTracker PRIVATE
     Qt6::Network
     Qt6::Concurrent
 )
+
+# Include-директории: чтобы короткие #include "TaskItem.h" и т.п. находились.
+target_include_directories(TaskTracker PRIVATE
+    src
+    src/core
+    src/models
+    src/widgets
+    src/windows
+    src/storage
+    src/network
+    src/api
+)
+
+# Ресурсы (resources.qrc уже есть; AUTORCC ON).
+# Если qrc лежит в resources/, подключаем его как источник:
+# qt_add_resources(TaskTracker "app_resources"
+#     PREFIX "/"
+#     FILES
+#         resources/icons/app.svg
+#         resources/styles/dark.qss
+# )
+# Либо просто добавьте resources/resources.qrc в список исходников выше:
+#     resources/resources.qrc
 
 # Для Windows: оконное приложение (без консоли) — по желанию.
 set_target_properties(TaskTracker PROPERTIES
