@@ -1,4 +1,6 @@
-﻿#ifndef TASKITEM_H
+﻿// TaskItem.h — структура задачи (ЛР10): поля, toJson/fromJson для JSON-сериализации.
+
+#ifndef TASKITEM_H
 #define TASKITEM_H
 
 #include <QString>

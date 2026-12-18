@@ -1,4 +1,6 @@
-﻿#ifndef PROGRESSCANVAS_H
+﻿// ProgressCanvas.h — круглый индикатор прогресса (ЛР6): QPainter, setProgress/setColor.
+
+#ifndef PROGRESSCANVAS_H
 #define PROGRESSCANVAS_H
 
 // QWidget — базовый класс для всех виджетов.

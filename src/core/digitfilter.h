@@ -1,4 +1,6 @@
-﻿#ifndef DIGITFILTER_H
+﻿// digitfilter.h — фильтр ввода «только цифры» (ЛР7): eventFilter, блокировка нецифр.
+
+#ifndef DIGITFILTER_H
 #define DIGITFILTER_H
 
 #include <QObject>

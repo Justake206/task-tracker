@@ -1,4 +1,6 @@
-﻿#ifndef LOGGER_H
+﻿// logger.h — журнал приложения (ЛР15): установка qInstallMessageHandler, файл лога, ротация.
+
+#ifndef LOGGER_H
 #define LOGGER_H
 
 // QMessageLogContext — контекст сообщения (файл, строка, функция).

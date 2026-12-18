@@ -1,4 +1,6 @@
-﻿#ifndef TASKDB_H
+﻿// taskdb.h — SQLite-хранилище (ЛР11): open/close, saveTasks/loadTasks.
+
+#ifndef TASKDB_H
 #define TASKDB_H
 
 // QObject — базовый класс (ЛР11).

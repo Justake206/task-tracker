@@ -1,4 +1,6 @@
-﻿#ifndef UDPSYNC_H
+﻿// UdpSync.h — UDP-синхронизация (ЛР12): broadcast/отправка на IP, приём задач, DEFAULT_PORT.
+
+#ifndef UDPSYNC_H
 #define UDPSYNC_H
 
 // QObject — базовый класс для всех объектов Qt (нужен для сигналов/слотов).

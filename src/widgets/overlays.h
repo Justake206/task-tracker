@@ -1,4 +1,6 @@
-﻿#ifndef OVERLAYS_H
+﻿// overlays.h — всплывающие уведомления (ЛР8): QPropertyAnimation, showAnimated.
+
+#ifndef OVERLAYS_H
 #define OVERLAYS_H
 
 #include <QDialog>

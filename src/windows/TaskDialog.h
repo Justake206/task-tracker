@@ -1,4 +1,6 @@
-﻿#ifndef TASKDIALOG_H
+﻿// TaskDialog.h — диалог добавления/редактирования задачи (ЛР4 + ЛР5): поля, календарь, тема.
+
+#ifndef TASKDIALOG_H
 #define TASKDIALOG_H
 
 // QDialog — базовый класс диалога (ЛР4 + ЛР5).

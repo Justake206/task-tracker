@@ -1,4 +1,6 @@
-﻿#ifndef HOTKEYFILTER_H
+﻿// hotkeyfilter.h — глобальный перехват Ctrl+F (ЛР7): eventFilter, сигнал findRequested.
+
+#ifndef HOTKEYFILTER_H
 #define HOTKEYFILTER_H
 
 // QObject — базовый класс (нужен для Q_OBJECT и сигналов).

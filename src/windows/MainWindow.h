@@ -1,4 +1,7 @@
-﻿#ifndef MAINWINDOW_H
+﻿// MainWindow.h — главное окно Task Tracker Pro: CRUD, JSON, SQLite, UDP, HTTP, таймер,
+// QPainter, анимация, eventFilter, QtConcurrent, журнал, темы (ЛР2–ЛР15, ЛР17).
+
+#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
 // QMainWindow — базовый класс главного окна (меню, статус-бар) (ЛР2).

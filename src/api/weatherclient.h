@@ -1,4 +1,6 @@
-﻿#ifndef WEATHERCLIENT_H
+﻿// weatherclient.h — HTTP-клиент погоды (ЛР13): запрос к API, сигналы результата/ошибки.
+
+#ifndef WEATHERCLIENT_H
 #define WEATHERCLIENT_H
 
 // QObject — базовый класс (нужен для сигналов/слотов).

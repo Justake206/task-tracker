@@ -1,4 +1,6 @@
-﻿#ifndef TASKDELEGATE_H
+﻿// TaskDelegate.h — кастомный делегат отрисовки задачи (ЛР5 + ЛР6): paint/sizeHint, цвета темы.
+
+#ifndef TASKDELEGATE_H
 #define TASKDELEGATE_H
 
 // QStyledItemDelegate — базовый класс делегата (ЛР5).
