@@ -95,7 +95,7 @@ void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
         cityFont.setPointSize(8);
         painter->setFont(cityFont);
         QRect cityRect(r.right() - 90, r.top(), 80, r.height() / 2);
-        painter->drawText(cityRect, Qt::AlignRight | Qt::AlignVCenter, "📍" + city);
+        painter->drawText(cityRect, Qt::AlignRight | Qt::AlignVCenter, "??" + city);
     }
 
     painter->restore();
@@ -107,3 +107,4 @@ QSize TaskDelegate::sizeHint(const QStyleOptionViewItem& option,
     Q_UNUSED(index);
     return QSize(option.rect.width(), 60);
 }
+

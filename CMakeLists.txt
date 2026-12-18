@@ -23,27 +23,28 @@ qt_add_executable(TaskTracker
     src/main.cpp
     src/windows/MainWindow.cpp
     src/windows/MainWindow.h
-    src/models/TaskItem.h
     src/windows/TaskDialog.cpp
     src/windows/TaskDialog.h
+    src/models/TaskItem.h
     src/widgets/TaskDelegate.cpp
     src/widgets/TaskDelegate.h
     src/widgets/ProgressCanvas.cpp
     src/widgets/ProgressCanvas.h
+    src/widgets/overlays.cpp
+    src/widgets/overlays.h
     src/core/digitfilter.cpp
     src/core/digitfilter.h
     src/core/hotkeyfilter.cpp
     src/core/hotkeyfilter.h
-    src/widgets/overlays.cpp
-    src/widgets/overlays.h
+    src/core/logger.cpp
+    src/core/logger.h
     src/api/weatherclient.cpp
     src/api/weatherclient.h
     src/network/UdpSync.cpp
     src/network/UdpSync.h
     src/storage/taskdb.cpp
     src/storage/taskdb.h
-    src/core/logger.cpp
-    src/core/logger.h
+    resources/resources.qrc
     tests/test_simple.cpp
     tests/test_simple.h
 )
@@ -70,16 +71,10 @@ target_include_directories(TaskTracker PRIVATE
     src/api
 )
 
-# Ресурсы (resources.qrc уже есть; AUTORCC ON).
-# Если qrc лежит в resources/, подключаем его как источник:
-# qt_add_resources(TaskTracker "app_resources"
-#     PREFIX "/"
-#     FILES
-#         resources/icons/app.svg
-#         resources/styles/dark.qss
-# )
-# Либо просто добавьте resources/resources.qrc в список исходников выше:
-#     resources/resources.qrc
+# MSVC: читать исходники как UTF-8 (убирает C4828 при русском тексте).
+if(MSVC)
+    target_compile_options(TaskTracker PRIVATE /utf-8)
+endif()
 
 # Для Windows: оконное приложение (без консоли) — по желанию.
 set_target_properties(TaskTracker PROPERTIES

@@ -18,10 +18,13 @@ class UdpSync : public QObject
     Q_OBJECT // Q_OBJECT обязателен, так как класс вводит собственные сигналы.
 
 public:
+    // Порт по умолчанию для UDP-синхронизации (UPPER_SNAKE_CASE).
+    static constexpr quint16 DEFAULT_PORT = 45454;
+
     explicit UdpSync(QObject* parent = nullptr);
 
-    // Запуск прослушивания порта (по умолчанию 45454).
-    void start(quint16 port = 45454);
+    // Запуск прослушивания порта (по умолчанию DEFAULT_PORT).
+    void start(quint16 port = DEFAULT_PORT);
 
     // Отправка задачи всем в локальной сети (Broadcast).
     void sendTask(const TaskItem& task);
@@ -40,8 +43,8 @@ private slots:
     void readPendingDatagrams();
 
 private:
-    QUdpSocket* m_socket;    // Указатель на сокет.
-    QString m_instanceId;    // Уникальный ID этого экземпляра (для отбрасывания своих пакетов).
+    QUdpSocket* m_socket = nullptr;    // Указатель на сокет.
+    QString m_instanceId;              // Уникальный ID этого экземпляра (для отбрасывания своих пакетов).
 };
 
 #endif // UDPSYNC_H

@@ -93,7 +93,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 
     // ЛР12: UDP-синхронизация.
     m_udpSync = new UdpSync(this);
-    m_udpSync->start(45454);
+    m_udpSync->start(UdpSync::DEFAULT_PORT);
     connect(m_udpSync, &UdpSync::taskReceived, this, &MainWindow::onTaskReceived);
     connect(m_udpSync, &UdpSync::logMessage, this, [this](const QString& msg) {
         m_statusLabel->setText(msg);
@@ -736,3 +736,6 @@ void MainWindow::closeEvent(QCloseEvent* event)
     saveTasksToJson();
     QMainWindow::closeEvent(event);
 }
+
+
+
