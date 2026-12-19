@@ -1,4 +1,7 @@
-﻿#include "overlays.h"
+﻿// overlays.cpp — реализация всплывающих уведомлений (ЛР8): анимация slide/fade,
+// контрастный текст для тёмной и светлой темы.
+
+#include "overlays.h"
 // QDebug — вывод отладочной информации в консоль.
 #include <QDebug>
 // QEasingCurve — кривые анимации (плавность движения) (ЛР8).
@@ -33,7 +36,9 @@ NotificationWidget::NotificationWidget(QWidget* parent)
     m_label = new QLabel(this);
     m_label->setWordWrap(true);
     m_label->setFixedWidth(236);
-    m_label->setStyleSheet(QStringLiteral("color: white;"));
+    // Белый текст на тёмной плашке; прозрачный фон — плашку рисует paintEvent.
+    // Так текст читается и в тёмной, и в светлой теме.
+    m_label->setStyleSheet(QStringLiteral("color: #ffffff; background: transparent;"));
     lay->addWidget(m_label);
 
     // Эффект прозрачности для плавного исчезновения (ЛР8).
@@ -101,7 +106,8 @@ void NotificationWidget::showAnimated(const QString& text, int slideMs, int hold
 
 void NotificationWidget::paintEvent(QPaintEvent* /*event*/)
 {
-    // ЛР6: Рисуем скруглённый прямоугольник (фон уведомления).
+    // ЛР6: Рисуем скруглённый прямоугольник — тёмная плашка.
+    // Белый текст (m_label) на ней читается в любой теме.
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setPen(Qt::NoPen);

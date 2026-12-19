@@ -1,4 +1,7 @@
-﻿#include "TaskDelegate.h"
+﻿// TaskDelegate.cpp — реализация делегата отрисовки задачи (ЛР5 + ЛР6): paint/sizeHint,
+// цвета темы, чекбокс, приоритет, дедлайн, город.
+
+#include "TaskDelegate.h"
 // QPainter — рисование ячейки (ЛР6).
 #include <QPainter>
 // QApplication — доступ к стилю (чекбокс).
@@ -8,7 +11,7 @@
 
 TaskDelegate::TaskDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
-// Установка цветов для темы.
+// Установка цветов для тем.
 void TaskDelegate::setThemeColors(const QColor& rowEven, const QColor& rowOdd,
     const QColor& text, const QColor& selected)
 {
@@ -88,14 +91,14 @@ void TaskDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
             deadline.toString("dd.MM.yyyy"));
     }
 
-    // 7. Город.
+    // 7. Город (без эмодзи — чтобы не зависеть от шрифта).
     if (!city.isEmpty() && !isDone) {
         painter->setPen(QColor("#3498db"));
         QFont cityFont = painter->font();
         cityFont.setPointSize(8);
         painter->setFont(cityFont);
         QRect cityRect(r.right() - 90, r.top(), 80, r.height() / 2);
-        painter->drawText(cityRect, Qt::AlignRight | Qt::AlignVCenter, "??" + city);
+        painter->drawText(cityRect, Qt::AlignRight | Qt::AlignVCenter, city);
     }
 
     painter->restore();
@@ -107,4 +110,3 @@ QSize TaskDelegate::sizeHint(const QStyleOptionViewItem& option,
     Q_UNUSED(index);
     return QSize(option.rect.width(), 60);
 }
-
