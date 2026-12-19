@@ -1,5 +1,5 @@
 ﻿// MainWindow.h — главное окно Task Tracker Pro: CRUD, JSON, SQLite, UDP, HTTP, таймер,
-// QPainter, анимация, eventFilter, QtConcurrent, журнал, темы (ЛР2–ЛР15, ЛР17).
+// QPainter, анимация, eventFilter, QtConcurrent, журнал, темы, меню, фильтр (ЛР2–ЛР15, ЛР17).
 
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
@@ -21,6 +21,8 @@ class QProgressBar;
 class QLineEdit;
 class QComboBox;
 class QCheckBox;
+class QShortcut;
+class QMenu;
 class DigitFilter;
 class HotkeyFilter;
 class ProgressCanvas;
@@ -33,7 +35,7 @@ class TaskDb;
 // Главное окно Task Tracker Pro.
 // Объединяет CRUD, JSON (ЛР10), SQLite (ЛР11), UDP (ЛР12), HTTP (ЛР13),
 // QTimer (ЛР3), QPainter (ЛР6), QPropertyAnimation (ЛР8), eventFilter (ЛР7),
-// QtConcurrent (ЛР9), журнал (ЛР15), тёмную/светлую тему (QSS).
+// QtConcurrent (ЛР9), журнал (ЛР15), тёмную/светлую тему (QSS), меню и фильтр (ЛР17).
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -45,14 +47,14 @@ public:
     ~MainWindow() override;
 
 protected:
-    // Перехват закрытия окна: сохраняет задачи и подтверждает выход.
+    // Перехват закрытия окна: сохраняет задачи.
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
     // --- CRUD задач (ЛР5) ---
     void addTask();      // Добавить задачу через диалог.
     void editTask();     // Редактировать выбранную задачу.
-    void removeTask();   // Удалить выбранную задачу.
+    void removeTask();   // Удалить выбранную задачу (с подтверждением).
     void clearTasks();   // Очистить весь список.
 
     // --- Прогресс (ЛР6) ---
@@ -83,6 +85,9 @@ private slots:
     void saveToDb();
     void loadFromDb();
 
+    // --- Фильтр по приоритету (ЛР17) ---
+    void applyPriorityFilter(int index);
+
 private:
     // Создание интерфейса, QSS, иконок.
     void setupUi();
@@ -105,6 +110,7 @@ private:
     QStandardItemModel* m_model = nullptr;   // Модель задач (ЛР5).
     QListView* m_view = nullptr;             // Представление списка задач.
     QLineEdit* m_searchEdit = nullptr;       // Поле поиска (ЛР17).
+    QComboBox* m_priorityFilter = nullptr;   // Фильтр по приоритету (ЛР17).
     QPushButton* m_addBtn = nullptr;         // Кнопка «Добавить задачу».
     QPushButton* m_editBtn = nullptr;        // Кнопка «Редактировать».
     QPushButton* m_removeBtn = nullptr;      // Кнопка «Удалить».
@@ -133,4 +139,4 @@ private:
     QTimer m_autoSaveTimer; // Таймер автосохранения (ЛР3).
 };
 
-#endif 
+#endif

@@ -1,4 +1,7 @@
-﻿#include "MainWindow.h"
+﻿// MainWindow.cpp — реализация главного окна Task Tracker Pro: CRUD, JSON, SQLite, UDP,
+// HTTP, таймер, QPainter, анимация, eventFilter, QtConcurrent, журнал, темы, меню, фильтр (ЛР2–ЛР15, ЛР17).
+
+#include "MainWindow.h"
 // digitfilter.h — фильтр ввода «только цифры» (ЛР7).
 #include "digitfilter.h"
 // hotkeyfilter.h — глобальный перехватчик Ctrl+F (ЛР7).
@@ -20,6 +23,9 @@
 // taskdb.h — SQLite-хранилище (ЛР11).
 #include "taskdb.h"
 
+
+// QStatusBar — статус-бар главного окна (ЛР2).
+#include <QStatusBar>
 // QListView — виджет списка задач (ЛР5).
 #include <QListView>
 // QPushButton — кнопки (ЛР4).
@@ -28,6 +34,10 @@
 #include <QLabel>
 // QProgressBar — полоса прогресса (ЛР6).
 #include <QProgressBar>
+// QComboBox — фильтр по приоритету (ЛР17).
+#include <QComboBox>
+// QShortcut — горячие клавиши Ctrl+N / Ctrl+S (ЛР17).
+#include <QShortcut>
 // QHBoxLayout / QVBoxLayout — компоновка (ЛР4).
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -116,6 +126,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
     // ЛР3: автосохранение каждые 30 секунд.
     connect(&m_autoSaveTimer, &QTimer::timeout, this, &MainWindow::saveTasksToJson);
     m_autoSaveTimer.start(30000);
+
+    // ЛР17: горячие клавиши Ctrl+N (добавить) и Ctrl+S (сохранить).
+    auto* newShortcut = new QShortcut(QKeySequence::New, this);
+    connect(newShortcut, &QShortcut::activated, this, &MainWindow::addTask);
+    auto* saveShortcut = new QShortcut(QKeySequence::Save, this);
+    connect(saveShortcut, &QShortcut::activated, this, &MainWindow::saveTasksToJson);
 }
 
 MainWindow::~MainWindow()
@@ -134,11 +150,38 @@ void MainWindow::setupUi()
     setWindowTitle("Task Tracker Pro v1.0");
     resize(1100, 750);
 
-    // Меню (ЛР2).
+    // Меню (ЛР2): Файл, Правка, Вид, Справка.
     QMenu* fileMenu = menuBar()->addMenu("Файл");
+    fileMenu->addAction("Добавить задачу", this, &MainWindow::addTask);
+    fileMenu->addAction("Редактировать", this, &MainWindow::editTask);
+    fileMenu->addAction("Удалить", this, &MainWindow::removeTask);
+    fileMenu->addSeparator();
     fileMenu->addAction("Экспорт в TXT...", this, &MainWindow::exportTasksToFile);
+    fileMenu->addAction("Сохранить в БД", this, &MainWindow::saveToDb);
+    fileMenu->addAction("Загрузить из БД", this, &MainWindow::loadFromDb);
     fileMenu->addSeparator();
     fileMenu->addAction("Выход", this, &QWidget::close);
+
+    QMenu* editMenu = menuBar()->addMenu("Правка");
+    editMenu->addAction("Очистить всё", this, &MainWindow::clearTasks);
+    editMenu->addAction("Поиск (Ctrl+F)", this, &MainWindow::onFindRequested);
+
+    QMenu* viewMenu = menuBar()->addMenu("Вид");
+    viewMenu->addAction("Тёмная тема", this, [this]() {
+        m_themeCheck->setChecked(true);
+        applyDarkTheme();
+        });
+    viewMenu->addAction("Светлая тема", this, [this]() {
+        m_themeCheck->setChecked(false);
+        applyLightTheme();
+        });
+
+    QMenu* helpMenu = menuBar()->addMenu("Справка");
+    helpMenu->addAction("Журнал", this, &MainWindow::showLogPath);
+    helpMenu->addAction("О программе", this, [this]() {
+        QMessageBox::about(this, "О программе",
+            "Task Tracker Pro v1.0\nЛабораторные работы №2–№17.\nQt 6.8 / C++17.");
+        });
 
     auto* central = new QWidget(this);
     setCentralWidget(central);
@@ -216,6 +259,17 @@ void MainWindow::setupUi()
     m_searchEdit->setClearButtonEnabled(true);
     root->addWidget(m_searchEdit);
 
+    // Фильтр по приоритету (ЛР17).
+    m_priorityFilter = new QComboBox(this);
+    m_priorityFilter->addItem("Все приоритеты", -1);
+    m_priorityFilter->addItem("Обычные", 0);
+    m_priorityFilter->addItem("Важные", 1);
+    m_priorityFilter->addItem("Срочные", 2);
+    root->addWidget(m_priorityFilter);
+
+    connect(m_priorityFilter, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this, &MainWindow::applyPriorityFilter);
+
     // Список задач с делегатом (ЛР5).
     m_model = new QStandardItemModel(this);
     m_model->setHorizontalHeaderLabels({ "Задачи" });
@@ -256,16 +310,10 @@ void MainWindow::setupUi()
 
     connect(m_model, &QStandardItemModel::itemChanged, this, &MainWindow::onItemChanged);
 
-    // ЛР17: фильтрация по мере ввода.
+    // ЛР17: фильтрация по мере ввода (поиск + приоритет).
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
-        const QString query = text.trimmed().toLower();
-        for (int i = 0; i < m_model->rowCount(); ++i) {
-            QStandardItem* item = m_model->item(i);
-            const QString title = item->text().toLower();
-            const QString desc = item->data(Qt::UserRole + 1).toString().toLower();
-            const bool match = query.isEmpty() || title.contains(query) || desc.contains(query);
-            m_view->setRowHidden(i, !match);
-        }
+        Q_UNUSED(text);
+        applyPriorityFilter(m_priorityFilter->currentIndex());
         refreshStatus();
         });
 
@@ -299,6 +347,8 @@ void MainWindow::applyDarkTheme()
         QPushButton#removeBtn:hover { background-color: #e74c3c; color: #ffffff; }
         QLineEdit { padding: 6px 10px; border-radius: 6px; background-color: #2d2d30; color: #e0e0e0; border: 1px solid #3c3c3c; }
         QLineEdit:focus { border: 1px solid #1abc9c; }
+        QComboBox { padding: 6px 10px; border-radius: 6px; background-color: #2d2d30; color: #e0e0e0; border: 1px solid #3c3c3c; }
+        QComboBox QAbstractItemView { background-color: #2d2d30; color: #e0e0e0; }
         QListView { background-color: #252526; color: #e0e0e0; border: 1px solid #3c3c3c; border-radius: 6px; padding: 4px; }
         QListView::item { padding: 6px; }
         QListView::item:selected { background-color: #1abc9c; color: #ffffff; }
@@ -336,6 +386,8 @@ void MainWindow::applyLightTheme()
         QPushButton#removeBtn:hover { background-color: #e74c3c; color: #ffffff; }
         QLineEdit { padding: 6px 10px; border-radius: 6px; background-color: #ffffff; color: #2c3e50; border: 1px solid #bdc3c7; }
         QLineEdit:focus { border: 1px solid #2980b9; }
+        QComboBox { padding: 6px 10px; border-radius: 6px; background-color: #ffffff; color: #2c3e50; border: 1px solid #bdc3c7; }
+        QComboBox QAbstractItemView { background-color: #ffffff; color: #2c3e50; }
         QListView { background-color: #ffffff; color: #2c3e50; border: 1px solid #bdc3c7; border-radius: 6px; padding: 4px; }
         QListView::item { padding: 6px; }
         QListView::item:selected { background-color: #2980b9; color: #ffffff; }
@@ -394,6 +446,31 @@ void MainWindow::refreshStatus()
     else {
         m_statusLabel->setText(QString("Задач: %1").arg(total));
     }
+    statusBar()->showMessage(m_statusLabel->text(), 3000);
+}
+
+// ---------------------------------------------------------------
+// Фильтр по приоритету (ЛР17)
+// ---------------------------------------------------------------
+
+void MainWindow::applyPriorityFilter(int index)
+{
+    if (!m_priorityFilter) return;
+
+    const int priority = m_priorityFilter->itemData(index).toInt(); // -1 = все
+    const QString query = m_searchEdit->text().trimmed().toLower();
+
+    for (int i = 0; i < m_model->rowCount(); ++i) {
+        QStandardItem* item = m_model->item(i);
+        const QString title = item->text().toLower();
+        const QString desc = item->data(Qt::UserRole + 1).toString().toLower();
+        const int itemPriority = item->data(Qt::UserRole + 4).toInt();
+
+        const bool matchText = query.isEmpty() || title.contains(query) || desc.contains(query);
+        const bool matchPriority = (priority < 0) || (itemPriority == priority);
+        m_view->setRowHidden(i, !(matchText && matchPriority));
+    }
+    refreshStatus();
 }
 
 // ---------------------------------------------------------------
@@ -447,6 +524,10 @@ void MainWindow::removeTask()
     QModelIndex idx = m_view->currentIndex();
     if (idx.isValid()) {
         const QString title = idx.data(Qt::DisplayRole).toString();
+        // Подтверждение удаления (ЛР4).
+        if (QMessageBox::question(this, "Удаление",
+            QString("Удалить задачу «%1»?").arg(title)) != QMessageBox::Yes)
+            return;
         m_model->removeRow(idx.row());
         updateProgress();
         refreshStatus();
